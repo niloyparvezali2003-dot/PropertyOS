@@ -568,23 +568,6 @@ function previousBillingMonth(billingMonth: string): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
-function addDays(
-  isoDate: string,
-  offset: number,
-): string {
-  const [year, month, day] = isoDate.split('-').map(Number)
-
-  const date = new Date(
-    Date.UTC(year, month - 1, day + offset),
-  )
-
-  return [
-    String(date.getUTCFullYear()).padStart(4, '0'),
-    String(date.getUTCMonth() + 1).padStart(2, '0'),
-    String(date.getUTCDate()).padStart(2, '0'),
-  ].join('-')
-}
-
 function inclusiveDayCount(
   startDate: string,
   endDate: string,
