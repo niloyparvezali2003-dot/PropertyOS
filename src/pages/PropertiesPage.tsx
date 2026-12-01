@@ -242,7 +242,7 @@ export function PropertiesPage({
 
       {isLoading ? (
         <div className="properties-state" role="status">
-          <LoaderCircle size={22} aria-hidden="true" />
+          <LoaderCircle size={22} className="auth-spinner" aria-hidden="true" />
           <p>Loading properties...</p>
         </div>
       ) : filteredProperties.length === 0 ? (
@@ -275,54 +275,59 @@ export function PropertiesPage({
           )}
         </section>
       ) : (
-        <section className="properties-grid" aria-label="Properties">
-          {filteredProperties.map((property) => (
-            <article className="property-card" key={property.id}>
-              <div className="property-card-heading">
-                <span className="property-card-icon">
-                  <Building2 size={21} aria-hidden="true" />
-                </span>
-
-                <span className="property-status">
-                  {property.status === 'active'
-                    ? 'Active'
-                    : 'Archived'}
-                </span>
-              </div>
-
-              <h2>{property.name}</h2>
-
-              <p className="property-address">
-                <MapPin size={15} aria-hidden="true" />
-
-                <span>
-                  {property.address || 'No address added'}
-                </span>
-              </p>
-
-              {property.notes && (
-                <p className="property-notes">
-                  {property.notes}
-                </p>
-              )}
-
-              <div className="property-card-footer">
-                <span className="property-id" title={property.id}>
-                  ID: {property.propertyCode}
-                </span>
-
-                <button
-                  className="button button-secondary property-edit-button"
-                  type="button"
-                  onClick={() => openEditDialog(property)}
-                  aria-label={`Edit ${property.name}`}
-                >
-                  <Pencil size={15} aria-hidden="true" />
-                  Edit
-                </button>
-              </div>
-            </article>
-          ))}
+        <section className="properties-directory-wrap" aria-label="Properties">
+          <table className="properties-directory-table">
+            <thead>
+              <tr>
+                <th scope="col" className="properties-directory-serial">#</th>
+                <th scope="col">Property</th>
+                <th scope="col">Details</th>
+                <th scope="col">ID</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredProperties.map((property, index) => (
+                <tr key={property.id}>
+                  <td className="properties-directory-serial" data-label="#">{index + 1}</td>
+                  <td className="properties-directory-name" data-label="Property">
+                    <strong>{property.name}</strong>
+                  </td>
+                  <td className="properties-directory-details" data-label="Details">
+                    <div className="properties-directory-details-value">
+                      <span className="properties-directory-address">
+                        <MapPin size={15} aria-hidden="true" />
+                        <span>{property.address || 'No address added'}</span>
+                      </span>
+                      {property.notes && (
+                        <small className="properties-directory-notes">{property.notes}</small>
+                      )}
+                    </div>
+                  </td>
+                  <td className="properties-directory-id" data-label="ID" title={property.id}>
+                    {property.propertyCode}
+                  </td>
+                  <td data-label="Status">
+                    <span className={`property-status property-status--${property.status}`}>
+                      {property.status === 'active' ? 'Active' : 'Archived'}
+                    </span>
+                  </td>
+                  <td className="properties-directory-actions" data-label="Actions">
+                    <button
+                      className="button button-secondary property-edit-button"
+                      type="button"
+                      onClick={() => openEditDialog(property)}
+                      aria-label={`Edit ${property.name}`}
+                    >
+                      <Pencil size={15} aria-hidden="true" />
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
 
@@ -337,7 +342,7 @@ export function PropertiesPage({
             <header className="property-modal-heading">
               <div>
                 <p className="eyebrow">
-                  PROPERTY DETAILS
+                  Property details
                 </p>
 
                 <h2 id="property-dialog-title">

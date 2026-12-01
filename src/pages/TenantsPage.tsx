@@ -505,7 +505,7 @@ export function TenantsPage({ ownerUid, onNavigate }: TenantsPageProps) {
 
             {isLoading ? (
                 <div className="properties-state" role="status">
-                    <LoaderCircle size={22} aria-hidden="true" />
+                    <LoaderCircle size={22} className="auth-spinner" aria-hidden="true" />
                     <p>Loading tenants...</p>
                 </div>
             ) : filteredTenants.length === 0 ? (

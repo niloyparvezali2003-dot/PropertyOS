@@ -513,7 +513,7 @@ export function DashboardPage({
     <>
       <header className="page-heading">
         <div>
-          <p className="eyebrow">OVERVIEW</p>
+          <p className="eyebrow">Overview</p>
           <h1>Dashboard</h1>
           <p className="page-description">
             Your property and financial overview, based on saved records.

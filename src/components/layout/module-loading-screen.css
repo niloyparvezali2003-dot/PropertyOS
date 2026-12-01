@@ -1,4 +1,4 @@
-/* Scoped loading styles are imported by ModuleLoadingScreen itself. */
+/* Scoped loading styles for lazy-loaded PropertyOS modules */
 .module-loading-screen,
 .module-loading-screen * {
   box-sizing: border-box;
@@ -7,113 +7,106 @@
 .module-loading-screen {
   display: flex;
   width: 100%;
-  min-height: min(72vh, 700px);
+  min-height: min(68vh, 640px);
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: clamp(18px, 4vh, 36px) 14px;
-  color: #102c50;
+  padding: clamp(20px, 4vh, 36px) 16px;
+  color: var(--text-heading, #102c50);
 }
 
 .module-loading-card {
   position: relative;
   display: flex;
-  width: min(100%, 520px);
+  width: min(100%, 480px);
   flex-direction: column;
   align-items: center;
   overflow: hidden;
-  padding: clamp(28px, 4vw, 42px) clamp(20px, 4vw, 38px) 30px;
-  border: 1px solid #e7dfd0;
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgb(217 164 36 / 13%), transparent 54%),
-    linear-gradient(155deg, #fffefa 0%, #fff 58%, #faf6eb 100%);
-  box-shadow: 0 20px 55px rgb(16 44 80 / 9%), 0 3px 12px rgb(16 44 80 / 4%);
+  padding: clamp(28px, 4vw, 40px) clamp(20px, 4vw, 36px) 28px;
+  border: 1px solid var(--border, #e4ded2);
+  border-radius: 16px;
+  background: var(--surface, #ffffff);
+  box-shadow: var(--shadow-card, 0 1px 2px rgb(16 44 80 / 4%));
   text-align: center;
 }
 
 .module-loading-emblem {
   position: relative;
   display: grid;
-  width: 96px;
-  height: 96px;
-  flex: 0 0 96px;
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
   place-items: center;
-  margin: 0 0 22px;
-  border: 1px solid rgb(217 164 36 / 38%);
+  margin: 0 0 20px;
+  border: 1px solid var(--border, #e4ded2);
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 8px 24px rgb(16 44 80 / 10%);
+  background: var(--surface, #ffffff);
 }
 
 .module-loading-emblem::before {
   position: absolute;
-  inset: -7px;
-  border: 2px solid rgb(16 44 80 / 10%);
-  border-top-color: #d5a52e;
-  border-right-color: rgb(213 165 46 / 45%);
+  inset: -6px;
+  border: 2px solid rgb(16 44 80 / 8%);
+  border-top-color: var(--color-gold, #c99722);
+  border-right-color: rgb(201 151 34 / 35%);
   border-radius: 50%;
-  content: '';
-  animation: propertyos-loader-rotate 1.5s linear infinite;
+  content: "";
+  animation: propertyos-loader-rotate 1.4s linear infinite;
 }
 
 .module-loading-emblem img {
   display: block;
-  width: 70px;
-  height: 70px;
-  max-width: 70px;
-  max-height: 70px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   object-fit: contain;
 }
 
 .module-loading-orbit {
   position: absolute;
-  right: 3px;
-  bottom: 8px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #fff;
+  right: 2px;
+  bottom: 6px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff;
   border-radius: 50%;
-  background: #d5a52e;
-  box-shadow: 0 0 0 3px rgb(213 165 46 / 18%);
+  background: var(--color-gold, #c99722);
 }
 
 .module-loading-kicker {
-  margin: 0 0 8px;
-  color: #a97710;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .19em;
+  margin: 0 0 6px;
+  color: var(--color-gold-deep, #966a0c);
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.4;
 }
 
 .module-loading-title {
   max-width: 100%;
   margin: 0;
-  color: #102c50;
-  font-size: clamp(23px, 3.2vw, 29px);
-  font-weight: 780;
-  letter-spacing: -.04em;
+  color: var(--text-heading, #102c50);
+  font-size: clamp(22px, 3vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .module-loading-message {
-  max-width: 390px;
-  margin: 11px 0 0;
-  color: #66758b;
-  font-size: 13px;
-  line-height: 1.7;
+  max-width: 360px;
+  margin: 10px 0 0;
+  color: var(--text-secondary, #5a687a);
+  font-size: 13.5px;
+  line-height: 1.55;
 }
 
 .module-loading-progress {
-  width: min(100%, 250px);
-  height: 5px;
+  width: min(100%, 240px);
+  height: 4px;
   overflow: hidden;
-  margin-top: 23px;
-  border-radius: 99px;
-  background: #eee9df;
+  margin-top: 20px;
+  border-radius: 999px;
+  background: var(--surface-muted, #eae5da);
 }
 
 .module-loading-progress span {
@@ -121,8 +114,8 @@
   width: 38%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #b98519, #e8c66b, #b98519);
-  animation: propertyos-loader-progress 1.65s ease-in-out infinite;
+  background: var(--color-gold, #c99722);
+  animation: propertyos-loader-progress 1.5s ease-in-out infinite;
 }
 
 .module-loading-connection {
@@ -131,25 +124,25 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-top: 17px;
-  padding: 6px 11px;
-  border: 1px solid #e7e3da;
+  margin-top: 16px;
+  padding: 6px 12px;
+  border: 1px solid var(--border, #e4ded2);
   border-radius: 999px;
-  background: rgb(255 255 255 / 82%);
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 650;
+  background: var(--surface-secondary, #f2efe8);
+  color: var(--text-secondary, #5a687a);
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.4;
 }
 
 .module-loading-connection.is-online {
-  color: #356c4b;
+  color: var(--color-success, #15803d);
 }
 
 .module-loading-connection.is-offline {
-  border-color: #f1d6ad;
-  background: #fff8eb;
-  color: #94630b;
+  border-color: var(--color-warning-border, #ead4a3);
+  background: var(--color-warning-soft, #fdf5e6);
+  color: var(--color-warning, #9a630a);
 }
 
 .module-loading-status-dot {
@@ -157,17 +150,16 @@
   height: 7px;
   flex: 0 0 7px;
   border-radius: 50%;
-  background: #22a05a;
-  box-shadow: 0 0 0 3px rgb(34 160 90 / 12%);
+  background: var(--color-success, #15803d);
 }
 
 .module-loading-wait-note {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 13px;
-  color: #8793a5;
-  font-size: 11px;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--text-tertiary, #758294);
+  font-size: 12px;
 }
 
 .module-loading-wait-note svg {
@@ -176,108 +168,65 @@
 
 .module-loading-retry {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 40px;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  margin-top: 19px;
-  padding: 0 18px;
-  border: 1px solid #102c50;
-  border-radius: 11px;
-  background: #102c50;
-  color: #fff;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 0 16px;
+  border: 1px solid var(--color-action, #102c50);
+  border-radius: 10px;
+  background: var(--color-action, #102c50);
+  color: #ffffff;
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background .18s ease, transform .18s ease;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .module-loading-retry:hover {
-  transform: translateY(-1px);
-  background: #0b2340;
+  background: var(--color-action-hover, #0a203b);
 }
 
 .module-loading-retry:focus-visible {
-  outline: 3px solid rgb(213 165 46 / 48%);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-gold, #c99722);
+  outline-offset: 2px;
 }
 
 .module-loading-footer {
   margin: 0;
-  color: #99a1ad;
-  font-size: 10px;
-  letter-spacing: .045em;
+  color: var(--text-tertiary, #758294);
+  font-size: 12px;
   text-align: center;
 }
 
-.network-status-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 12px 24px 0;
-  padding: 11px 14px;
-  border: 1px solid #ead8a8;
-  border-radius: 11px;
-  background: #fff8eb;
-  color: #795516;
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.network-status-banner svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-}
-
-.network-status-banner strong {
-  font-weight: 750;
-}
-
 @keyframes propertyos-loader-rotate {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes propertyos-loader-progress {
-  0% { transform: translateX(-110%); }
-  55% { transform: translateX(120%); }
-  100% { transform: translateX(285%); }
+  0% {
+    transform: translateX(-110%);
+  }
+  55% {
+    transform: translateX(120%);
+  }
+  100% {
+    transform: translateX(285%);
+  }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 640px) {
   .module-loading-screen {
-    min-height: min(64vh, 580px);
-    padding: 20px 8px;
+    min-height: min(60vh, 540px);
+    padding: 16px 4px;
   }
 
   .module-loading-card {
-    width: min(100%, 440px);
-    border-radius: 21px;
-    padding: 29px 19px 25px;
-  }
-
-  .module-loading-emblem {
-    width: 86px;
-    height: 86px;
-    flex-basis: 86px;
-    margin-bottom: 19px;
-  }
-
-  .module-loading-emblem img {
-    width: 62px;
-    height: 62px;
-    max-width: 62px;
-    max-height: 62px;
-  }
-
-  .module-loading-title {
-    font-size: clamp(21px, 6vw, 26px);
-  }
-
-  .network-status-banner {
-    margin: 10px 12px 0;
-    padding: 10px 12px;
-    font-size: 11px;
+    padding: 24px 16px;
   }
 }
 

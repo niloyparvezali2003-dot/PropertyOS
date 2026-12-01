@@ -2,7 +2,7 @@
   display: grid;
   gap: 20px;
   min-width: 0;
-  color: var(--text-primary, #172033);
+  color: var(--text-primary);
 }
 
 .tenant-assignment-heading-row,
@@ -21,24 +21,23 @@
 }
 
 .tenant-assignment-eyebrow {
-  margin: 0 0 6px;
-  color: var(--text-muted, #6b7280);
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.11em;
+  margin: 0 0 4px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .tenant-assignment-heading-row h2 {
   margin: 0;
-  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
-  font-weight: 750;
-  letter-spacing: -0.035em;
+  font-size: clamp(20px, 2.2vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .tenant-assignment-intro {
-  margin: 7px 0 0;
-  color: var(--text-secondary, #667085);
-  font-size: 0.9rem;
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
   line-height: 1.55;
 }
 
@@ -51,17 +50,17 @@
 .tenant-assignment-stat,
 .tenant-assignment-card {
   min-width: 0;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 16px;
-  background: var(--surface, #fff);
-  box-shadow: 0 2px 8px rgb(16 24 40 / 3%);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .tenant-assignment-stat {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 15px;
+  padding: 16px;
 }
 
 .tenant-assignment-stat-icon,
@@ -70,9 +69,9 @@
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 12px;
-  background: var(--surface-muted, #f3f5f8);
-  color: var(--text-secondary, #536175);
+  border-radius: 10px;
+  background: var(--color-action-soft);
+  color: var(--color-action);
 }
 
 .tenant-assignment-stat-icon {
@@ -87,21 +86,31 @@
 }
 
 .tenant-assignment-stat-copy strong {
-  font-size: 1.3rem;
+  color: var(--text-heading);
+  font-size: 20px;
+  font-weight: 600;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
 .tenant-assignment-stat-copy small {
-  color: var(--text-muted, #667085);
-  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .tenant-assignment-layout {
   display: grid;
-  grid-template-columns: minmax(270px, 0.82fr) minmax(0, 1.4fr);
+  grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.4fr);
   align-items: start;
   gap: 16px;
+}
+
+.tenant-assignment-form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  width: 100%;
+  max-width: 820px;
 }
 
 .tenant-assignment-card {
@@ -109,8 +118,8 @@
 }
 
 .tenant-assignment-card-heading {
-  gap: 11px;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .tenant-assignment-heading-icon {
@@ -120,36 +129,42 @@
 
 .tenant-assignment-card-heading h3 {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 740;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .tenant-assignment-card-heading p {
   margin: 4px 0 0;
-  color: var(--text-muted, #667085);
-  font-size: 0.81rem;
+  color: var(--text-secondary);
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
 .tenant-assignment-form,
 .tenant-assignment-moveout-form {
   display: grid;
-  gap: 15px;
+  gap: 14px;
 }
 
 .tenant-assignment-field {
   display: grid;
   min-width: 0;
-  gap: 7px;
-  color: var(--text-primary, #253047);
-  font-size: 0.83rem;
-  font-weight: 650;
+  gap: 6px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.tenant-assignment-property-filter {
+  max-width: 360px;
+  margin-bottom: 14px;
 }
 
 .tenant-assignment-field > span:first-child > small,
 .tenant-assignment-field > small {
-  color: var(--text-muted, #667085);
-  font-weight: 450;
+  color: var(--text-secondary);
+  font-weight: 400;
+  font-size: 12px;
 }
 
 .tenant-assignment-field input,
@@ -158,42 +173,42 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--border-color, #d9dee7);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   outline: none;
-  background: var(--surface, #fff);
-  color: var(--text-primary, #172033);
+  background: var(--surface);
+  color: var(--text-primary);
   font: inherit;
-  font-size: 0.87rem;
-  font-weight: 450;
+  font-size: 14px;
+  font-weight: 400;
+  transition: border-color 140ms var(--ease-standard);
 }
 
 .tenant-assignment-field input,
 .tenant-assignment-field select {
   min-height: 42px;
-  padding: 0 11px;
+  padding: 0 12px;
 }
 
 .tenant-assignment-field textarea {
-  padding: 10px 11px;
+  padding: 10px 12px;
   resize: vertical;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .tenant-assignment-field input:focus,
 .tenant-assignment-field select:focus,
 .tenant-assignment-field textarea:focus {
   border-color: var(--color-gold);
-  box-shadow: 0 0 0 3px rgb(213 165 46 / 15%);
 }
 
 .tenant-assignment-selected-occupancy {
   display: grid;
-  gap: 9px;
-  padding: 12px;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 11px;
-  background: var(--surface-muted, #f7f8fa);
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
 }
 
 .tenant-assignment-selected-occupancy-heading {
@@ -205,28 +220,29 @@
 
 .tenant-assignment-selected-occupancy-heading strong {
   min-width: 0;
-  font-size: 0.84rem;
+  color: var(--text-heading);
+  font-size: 13.5px;
   overflow-wrap: anywhere;
 }
 
 .tenant-assignment-selected-occupancy-heading span {
   flex: 0 0 auto;
-  color: var(--text-secondary, #667085);
-  font-size: 0.73rem;
-  font-weight: 700;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .tenant-assignment-selected-occupancy p,
 .tenant-assignment-selected-occupancy > small {
   margin: 0;
-  color: var(--text-secondary, #667085);
-  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .tenant-assignment-selected-occupancy ul {
   display: grid;
-  gap: 7px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -235,17 +251,17 @@
 .tenant-assignment-selected-occupancy li {
   display: grid;
   gap: 2px;
-  padding-top: 7px;
-  border-top: 1px solid var(--border-color, #e5e7eb);
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
 .tenant-assignment-selected-occupancy li strong {
-  font-size: 0.78rem;
+  font-size: 12.5px;
 }
 
 .tenant-assignment-selected-occupancy li span {
-  color: var(--text-secondary, #667085);
-  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -253,17 +269,17 @@
   position: relative;
   display: flex;
   align-items: center;
-  color: var(--text-muted, #667085);
+  color: var(--text-tertiary);
 }
 
 .tenant-assignment-input-with-icon svg {
   position: absolute;
-  left: 11px;
+  left: 12px;
   pointer-events: none;
 }
 
 .tenant-assignment-input-with-icon input {
-  padding-left: 35px;
+  padding-left: 36px;
 }
 
 .tenant-assignment-primary-button,
@@ -272,34 +288,42 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 39px;
-  padding: 0 13px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius);
   cursor: pointer;
   font: inherit;
-  font-size: 0.83rem;
-  font-weight: 700;
-  transition: opacity 120ms ease, background 120ms ease, border-color 120ms ease;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 140ms var(--ease-standard), background-color 140ms var(--ease-standard), border-color 140ms var(--ease-standard);
 }
 
 .tenant-assignment-primary-button {
-  min-height: 43px;
-  background: var(--accent, #4f63d9);
-  color: #fff;
+  min-height: 42px;
+  background: var(--color-action);
+  color: #ffffff;
+}
+
+.tenant-assignment-primary-button:hover:not(:disabled) {
+  background: var(--color-action-hover);
 }
 
 .tenant-assignment-secondary-button {
-  border-color: var(--border-color, #dce1e9);
-  background: var(--surface, #fff);
-  color: var(--text-primary, #263248);
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.tenant-assignment-secondary-button:hover:not(:disabled) {
+  background: var(--surface-secondary);
 }
 
 .tenant-assignment-danger-button {
-  border-color: #f2d4d4;
+  border-color: var(--color-danger-border);
   background: var(--color-danger-soft);
-  color: #a92f35;
+  color: var(--color-danger);
 }
 
 .tenant-assignment-primary-button:disabled,
@@ -310,45 +334,198 @@
 }
 
 .tenant-assignment-footnote {
-  margin: -5px 0 0;
-  color: var(--text-muted, #667085);
-  font-size: 0.75rem;
-  line-height: 1.45;
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .tenant-assignment-message {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 0.82rem;
+  border-radius: var(--radius);
+  font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .tenant-assignment-message.is-error {
-  border: 1px solid #f0c8c8;
-  background: #fff5f5;
-  color: #9b252b;
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .tenant-assignment-message.is-success {
-  border: 1px solid #cce8d8;
-  background: #f2fbf6;
-  color: #216e44;
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
-.tenant-assignment-list,
+.tenant-assignment-message.is-warning {
+  border: 1px solid var(--color-warning-border);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.tenant-assignment-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-secondary);
+}
+
+.tenant-assignment-tab {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  transition: border-color 140ms var(--ease-standard), background-color 140ms var(--ease-standard), color 140ms var(--ease-standard);
+}
+
+.tenant-assignment-tab:hover {
+  background: rgb(255 255 255 / 60%);
+  color: var(--text-heading);
+}
+
+.tenant-assignment-tab.is-active {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-heading);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
+
+.tenant-assignment-tab small {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tenant-assignment-tab.is-active small {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-deep);
+}
+
 .tenant-assignment-history-list {
   display: grid;
   gap: 12px;
 }
 
+.tenant-assignment-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tenant-assignment-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12.5px;
+}
+
+.tenant-assignment-table th,
+.tenant-assignment-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.tenant-assignment-table th {
+  color: var(--text-secondary);
+  background: var(--surface-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tenant-assignment-table tbody tr:not(.tenant-assignment-notes-row, .tenant-assignment-moveout-row):hover {
+  background: var(--surface-hover);
+}
+
+.tenant-assignment-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tenant-assignment-serial {
+  width: 48px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tenant-assignment-table-tenant {
+  min-width: 150px;
+}
+
+.tenant-assignment-table-tenant strong,
+.tenant-assignment-table-tenant small {
+  display: block;
+}
+
+.tenant-assignment-table-tenant strong {
+  color: var(--text-heading);
+  font-size: 12.5px;
+}
+
+.tenant-assignment-table-tenant small {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.tenant-assignment-table td:nth-child(3),
+.tenant-assignment-table td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.tenant-assignment-notes-row td,
+.tenant-assignment-moveout-row td {
+  padding-top: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.tenant-assignment-moveout-row .tenant-assignment-moveout-form {
+  grid-template-columns: minmax(180px, 0.7fr) minmax(240px, 1fr) auto;
+  align-items: end;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
+}
+
 .tenant-assignment-item {
   min-width: 0;
-  padding: 15px;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 13px;
-  background: var(--surface, #fff);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .tenant-assignment-item-topline {
@@ -362,93 +539,95 @@
 }
 
 .tenant-assignment-avatar {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
 }
 
 .tenant-assignment-person > div,
 .tenant-assignment-history-main {
   display: grid;
   min-width: 0;
-  gap: 3px;
+  gap: 2px;
 }
 
 .tenant-assignment-person strong,
 .tenant-assignment-history-main strong {
   overflow-wrap: anywhere;
-  font-size: 0.9rem;
+  color: var(--text-heading);
+  font-size: 14px;
 }
 
 .tenant-assignment-person > div > span,
 .tenant-assignment-history-main > span {
-  color: var(--text-muted, #667085);
-  font-size: 0.77rem;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .tenant-assignment-status {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  min-height: 25px;
-  padding: 0 9px;
+  min-height: 24px;
+  padding: 0 10px;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 750;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .tenant-assignment-status.is-current {
   background: var(--color-success-soft);
-  color: #247247;
+  color: var(--color-success);
 }
 
 .tenant-assignment-status.is-ended {
   background: var(--surface-muted);
-  color: #586274;
+  color: var(--text-secondary);
 }
 
 .tenant-assignment-item-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 15px;
-  padding-top: 13px;
-  border-top: 1px solid var(--border-color, #edf0f4);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .tenant-assignment-item-details > div {
   display: grid;
   min-width: 0;
-  gap: 4px;
+  gap: 3px;
 }
 
 .tenant-assignment-item-details small {
-  color: var(--text-muted, #667085);
-  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-size: 11.5px;
 }
 
 .tenant-assignment-item-details strong {
   overflow-wrap: anywhere;
-  font-size: 0.79rem;
+  color: var(--text-primary);
+  font-size: 12.5px;
   line-height: 1.4;
 }
 
 .tenant-assignment-note {
-  margin: 12px 0 0;
-  color: var(--text-secondary, #667085);
-  font-size: 0.8rem;
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .tenant-assignment-item-actions {
   justify-content: flex-end;
-  margin-top: 13px;
+  margin-top: 12px;
 }
 
 .tenant-assignment-moveout-form {
-  margin-top: 15px;
+  margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px solid var(--border-color, #edf0f4);
+  border-top: 1px solid var(--border);
 }
 
 .tenant-assignment-inline-actions {
@@ -464,8 +643,8 @@
   justify-content: center;
   gap: 8px;
   min-height: 130px;
-  color: var(--text-muted, #667085);
-  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-size: 13px;
   text-align: center;
 }
 
@@ -474,7 +653,7 @@
 }
 
 .tenant-assignment-empty strong {
-  color: var(--text-primary, #344054);
+  color: var(--text-heading);
 }
 
 .tenant-assignment-history-card {
@@ -487,16 +666,16 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
-  padding: 13px 0;
-  border-top: 1px solid var(--border-color, #edf0f4);
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
 }
 
 .tenant-assignment-history-dates {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-secondary, #667085);
-  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -504,20 +683,30 @@
 .tenant-assignment-history-item > p {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--text-muted, #667085);
-  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 880px) {
+.tenant-assignment-history-toggle-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+
+.tenant-assignment-history-toggle {
+  min-height: 36px;
+}
+
+@media (max-width: 900px) {
   .tenant-assignment-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .tenant-assignment-panel {
-    gap: 14px;
+    gap: 16px;
   }
 
   .tenant-assignment-heading-row {
@@ -536,37 +725,56 @@
   .tenant-assignment-stat {
     align-items: flex-start;
     gap: 8px;
-    padding: 11px 9px;
+    padding: 12px 10px;
     border-radius: 12px;
   }
 
   .tenant-assignment-stat-icon {
     width: 30px;
     height: 30px;
-    border-radius: 9px;
-  }
-
-  .tenant-assignment-stat-icon svg {
-    width: 15px;
-    height: 15px;
+    border-radius: 8px;
   }
 
   .tenant-assignment-stat-copy strong {
-    font-size: 1.08rem;
+    font-size: 17px;
   }
 
   .tenant-assignment-stat-copy small {
-    font-size: 0.67rem;
+    font-size: 11px;
     line-height: 1.25;
   }
 
   .tenant-assignment-card {
-    padding: 15px;
-    border-radius: 14px;
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .tenant-assignment-property-filter {
+    max-width: none;
+  }
+
+  .tenant-assignment-tabs {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .tenant-assignment-tab {
+    min-height: 44px;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 6px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .tenant-assignment-tab small {
+    min-width: 20px;
+    height: 20px;
+    font-size: 11px;
   }
 
   .tenant-assignment-item-details {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .tenant-assignment-history-item {
@@ -584,241 +792,6 @@
   .tenant-assignment-history-item > .tenant-assignment-status {
     grid-column: 2;
     grid-row: 1;
-  }
-}
-
-/* Tenants page: keep assignment entry visible and switch large lists on demand. */
-.tenant-assignment-form-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  width: 100%;
-  max-width: 820px;
-}
-
-.tenant-assignment-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 6px;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 14px;
-  background: var(--surface-muted, #f5f6f8);
-}
-
-.tenant-assignment-tab {
-  display: flex;
-  min-width: 0;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 9px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-secondary, #536175);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, box-shadow 140ms ease;
-}
-
-.tenant-assignment-tab:hover {
-  background: rgb(255 255 255 / 70%);
-  color: var(--text-primary, #172033);
-}
-
-.tenant-assignment-tab.is-active {
-  border-color: var(--border-color, #dfe3e9);
-  background: var(--surface, #fff);
-  color: var(--text-primary, #172033);
-  box-shadow: 0 2px 7px rgb(16 24 40 / 6%);
-}
-
-.tenant-assignment-tab:focus-visible {
-  outline: 3px solid rgb(213 165 46 / 35%);
-  outline-offset: 2px;
-}
-
-.tenant-assignment-tab small {
-  display: inline-grid;
-  min-width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  place-items: center;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--surface-muted, #f0f2f5);
-  color: var(--text-secondary, #667085);
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 750;
-}
-
-.tenant-assignment-tab.is-active small {
-  background: var(--color-gold-soft, #f8efd9);
-  color: var(--text-primary, #4a3a16);
-}
-
-.tenant-assignment-history-toggle-row {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 12px;
-}
-
-.tenant-assignment-history-toggle {
-  min-height: 36px;
-}
-
-@media (max-width: 700px) {
-  .tenant-assignment-tabs {
-    gap: 5px;
-    padding: 4px;
-  }
-
-  .tenant-assignment-tab {
-    min-height: 46px;
-    flex-wrap: wrap;
-    gap: 5px;
-    padding: 8px 5px;
-    font-size: 0.73rem;
-    line-height: 1.2;
-  }
-
-  .tenant-assignment-tab svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .tenant-assignment-tab small {
-    min-width: 19px;
-    height: 19px;
-    font-size: 0.65rem;
-  }
-}
-
-@media (max-width: 420px) {
-  .tenant-assignment-tab {
-    flex-direction: column;
-    text-align: center;
-  }
-
-  .tenant-assignment-tab span {
-    overflow-wrap: anywhere;
-  }
-}
-
-/* Tenants page: keep assignment entry visible and switch large lists on demand. */
-.tenant-assignment-form-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  width: 100%;
-  max-width: 820px;
-}
-
-.tenant-assignment-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 6px;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 14px;
-  background: var(--surface-muted, #f5f6f8);
-}
-
-.tenant-assignment-tab {
-  display: flex;
-  min-width: 0;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 9px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-secondary, #536175);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, box-shadow 140ms ease;
-}
-
-.tenant-assignment-tab:hover {
-  background: rgb(255 255 255 / 70%);
-  color: var(--text-primary, #172033);
-}
-
-.tenant-assignment-tab.is-active {
-  border-color: var(--border-color, #dfe3e9);
-  background: var(--surface, #fff);
-  color: var(--text-primary, #172033);
-  box-shadow: 0 2px 7px rgb(16 24 40 / 6%);
-}
-
-.tenant-assignment-tab:focus-visible {
-  outline: 3px solid rgb(213 165 46 / 35%);
-  outline-offset: 2px;
-}
-
-.tenant-assignment-tab small {
-  display: inline-grid;
-  min-width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  place-items: center;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--surface-muted, #f0f2f5);
-  color: var(--text-secondary, #667085);
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 750;
-}
-
-.tenant-assignment-tab.is-active small {
-  background: var(--color-gold-soft, #f8efd9);
-  color: var(--text-primary, #4a3a16);
-}
-
-.tenant-assignment-history-toggle-row {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 12px;
-}
-
-.tenant-assignment-history-toggle {
-  min-height: 36px;
-}
-
-@media (max-width: 700px) {
-  .tenant-assignment-tabs {
-    gap: 5px;
-    padding: 4px;
-  }
-
-  .tenant-assignment-tab {
-    min-height: 46px;
-    flex-wrap: wrap;
-    gap: 5px;
-    padding: 8px 5px;
-    font-size: 0.73rem;
-    line-height: 1.2;
-  }
-
-  .tenant-assignment-tab svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .tenant-assignment-tab small {
-    min-width: 19px;
-    height: 19px;
-    font-size: 0.65rem;
   }
 }
 

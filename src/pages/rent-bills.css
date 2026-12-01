@@ -1,16 +1,16 @@
 .rent-page-heading {
-  align-items: center;
+  align-items: flex-end;
 }
 
 .rent-page-stack {
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
 .rent-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .rent-stat-card {
@@ -19,10 +19,11 @@
   align-items: center;
   column-gap: 12px;
   min-width: 0;
-  padding: 18px;
+  padding: 20px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--panel-radius);
+  box-shadow: var(--shadow-card);
 }
 
 .rent-stat-icon,
@@ -32,7 +33,7 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
 .rent-stat-icon {
@@ -61,30 +62,33 @@
 }
 
 .rent-stat-card p {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .rent-stat-card strong {
   overflow-wrap: anywhere;
-  margin-top: 5px;
-  font-size: clamp(19px, 2vw, 25px);
-  letter-spacing: -0.6px;
+  margin-top: 4px;
+  color: var(--text-heading);
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 600;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
 .rent-stat-card small {
   margin-top: 4px;
   color: var(--text-tertiary);
-  font-size: 10px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .rent-workspace-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   align-items: start;
-  gap: 18px;
+  gap: 16px;
 }
 
 .rent-generator-panel,
@@ -94,8 +98,17 @@
 }
 
 .rent-panel-icon {
-  color: var(--brand);
+  color: var(--color-action);
   background: var(--color-action-soft);
+}
+
+.rent-rates-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
 }
 
 .rent-month-field {
@@ -104,22 +117,162 @@
 
 .rent-help-text,
 .rent-confirm-copy {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.7;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 
 .rent-help-text {
-  margin: 13px 0 17px;
+  margin: 12px 0 16px;
 }
 
 .rent-full-button {
   width: 100%;
 }
 
+.rent-monthly-charge-preview {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
+}
+
+.rent-monthly-charge-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rent-monthly-charge-preview-heading strong {
+  color: var(--text-heading);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rent-monthly-charge-preview-heading span {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rent-monthly-charge-preview > p {
+  margin: 6px 0 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.rent-monthly-charge-preview-list {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+
+.rent-monthly-charge-preview-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.rent-monthly-charge-preview-row > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rent-monthly-charge-preview-row > div strong {
+  color: var(--text-heading);
+  font-size: 12.5px;
+}
+
+.rent-monthly-charge-preview-row > div span,
+.rent-monthly-charge-preview-row > div small {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.rent-monthly-charge-preview-row > strong {
+  flex: 0 0 auto;
+  color: var(--text-heading);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rent-monthly-charge-preview-more {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.rent-legacy-bill-alert {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius);
+  background: var(--color-warning-soft);
+}
+
+.rent-legacy-bill-alert > strong {
+  color: var(--text-heading);
+  font-size: 13px;
+}
+
+.rent-legacy-bill-alert > p {
+  margin: 6px 0 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.rent-legacy-bill-list {
+  display: grid;
+  gap: 8px;
+}
+
+.rent-legacy-bill-list > div {
+  display: grid;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-warning-border);
+}
+
+.rent-legacy-bill-list span {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.rent-legacy-bill-list small,
+.rent-legacy-bill-more {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.rent-legacy-bill-more {
+  display: block;
+  margin-top: 8px;
+}
+
+.rent-preview-error-note {
+  margin: 0 0 12px;
+  color: var(--color-danger);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .rent-generation-result {
-  margin-top: 18px;
-  padding: 14px;
+  margin-top: 16px;
+  padding: 14px 16px;
   background: var(--surface-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -127,32 +280,33 @@
 
 .rent-generation-result h3 {
   margin: 0 0 12px;
-  font-size: 12px;
 }
 
 .rent-generation-result > p {
   margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.6;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
 }
 
 .rent-result-counts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 10px;
 }
 
 .rent-result-counts span {
   display: grid;
-  gap: 3px;
-  color: var(--muted);
-  font-size: 10px;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .rent-result-counts strong {
-  color: var(--text);
-  font-size: 17px;
+  color: var(--text-heading);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .rent-result-counts .has-errors strong {
@@ -160,34 +314,34 @@
 }
 
 .rent-generation-errors {
-  margin-top: 13px;
+  margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .rent-generation-errors summary,
 .rent-bill-breakdown summary {
   cursor: pointer;
-  color: var(--brand);
-  font-weight: 650;
+  color: var(--color-action);
+  font-weight: 600;
 }
 
 .rent-generation-errors ul {
   display: grid;
   gap: 10px;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   padding-left: 18px;
 }
 
 .rent-generation-errors li {
-  color: var(--text);
+  color: var(--text-primary);
   line-height: 1.5;
 }
 
 .rent-generation-errors li span {
   display: block;
-  margin-top: 3px;
+  margin-top: 2px;
   color: var(--color-danger);
 }
 
@@ -204,41 +358,50 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 10px;
-  padding-top: 9px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
 }
 
 .rent-rate-locked-note,
 .rent-rate-available-note {
   min-width: 0;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.45;
 }
 
-.rent-rate-locked-note { color: var(--color-warning, #9a6700); }
-.rent-rate-available-note { color: var(--text-tertiary, #64748b); }
+.rent-rate-locked-note {
+  color: var(--color-warning);
+}
+
+.rent-rate-available-note {
+  color: var(--text-tertiary);
+}
 
 .rent-rate-delete-button {
   flex: 0 0 auto;
   min-height: 32px;
-  padding: 6px 9px;
-  color: var(--color-danger, #b42318);
-  border-color: color-mix(in srgb, var(--color-danger, #b42318) 24%, var(--border));
-  font-size: 11px;
+  padding: 6px 10px;
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+  font-size: 12px;
 }
 
 .rent-rate-delete-button:hover:not(:disabled) {
-  color: var(--color-danger, #b42318);
-  background: var(--color-danger-soft, #fef3f2);
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 
-.rent-rate-delete-button:disabled { opacity: .55; cursor: not-allowed; }
+.rent-rate-delete-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 .rent-rate-item {
   min-width: 0;
-  padding: 13px;
+  padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .rent-rate-heading {
@@ -250,39 +413,40 @@
 
 .rent-rate-heading > strong {
   overflow-wrap: anywhere;
-  font-size: 12px;
+  color: var(--text-heading);
+  font-size: 13.5px;
 }
 
 .rent-rate-heading > span {
   flex: 0 0 auto;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 750;
+  color: var(--text-heading);
+  font-size: 14px;
+  font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .rent-rate-heading small {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 500;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 400;
 }
 
 .rent-rate-main > p {
   overflow-wrap: anywhere;
-  margin: 6px 0 9px;
-  color: var(--muted);
-  font-size: 11px;
+  margin: 4px 0 8px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
 .rent-rate-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px 10px;
+  gap: 6px 12px;
   color: var(--text-tertiary);
-  font-size: 10px;
-  line-height: 1.5;
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .rent-rate-note {
@@ -292,10 +456,10 @@
 .rent-rate-preview {
   display: grid;
   gap: 10px;
-  padding: 12px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-secondary, var(--surface));
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
 }
 
 .rent-rate-preview-heading {
@@ -303,20 +467,20 @@
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 5px 12px;
+  gap: 4px 12px;
 }
 
 .rent-rate-preview-heading strong {
-  color: var(--text);
-  font-size: 12px;
+  color: var(--text-heading);
+  font-size: 13px;
 }
 
 .rent-rate-preview-heading span,
 .rent-rate-preview-grid small,
 .rent-rate-preview-note {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .rent-rate-preview-grid {
@@ -333,7 +497,7 @@
   display: grid;
   gap: 4px;
   min-width: 0;
-  padding: 9px;
+  padding: 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -341,27 +505,28 @@
 
 .rent-rate-preview-grid strong {
   overflow-wrap: anywhere;
-  color: var(--text);
-  font-size: 12px;
+  color: var(--text-heading);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.rent-rate-preview-grid strong.is-increase { color: var(--color-danger, #b42318); }
-.rent-rate-preview-grid strong.is-decrease { color: var(--color-success, #12805c); }
+.rent-rate-preview-grid strong.is-increase {
+  color: var(--color-danger);
+}
+
+.rent-rate-preview-grid strong.is-decrease {
+  color: var(--color-success);
+}
 
 .rent-rate-preview-warning {
   margin: 0;
-  color: var(--color-warning, #9a6700);
-  font-size: 11px;
-  line-height: 1.55;
+  color: var(--color-warning);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .rent-rate-preview-note {
   margin: 0;
-}
-
-@media (max-width: 520px) {
-  .rent-rate-preview-grid { grid-template-columns: 1fr; }
 }
 
 .rent-empty-inline {
@@ -369,36 +534,36 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 185px;
+  min-height: 180px;
   padding: 24px 16px;
-  color: var(--muted);
+  color: var(--text-secondary);
   text-align: center;
 }
 
 .rent-empty-inline > svg {
-  margin-bottom: 11px;
+  margin-bottom: 10px;
   color: var(--text-tertiary);
 }
 
 .rent-empty-inline > strong {
-  color: var(--text);
-  font-size: 13px;
+  color: var(--text-heading);
+  font-size: 14px;
 }
 
 .rent-empty-inline p {
-  max-width: 360px;
-  margin: 7px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.7;
+  max-width: 38ch;
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 
 .rent-empty-inline > .button {
-  margin-top: 15px;
+  margin-top: 14px;
 }
 
 .rent-inline-state {
-  min-height: 185px;
+  min-height: 180px;
   border: 0;
   background: transparent;
 }
@@ -409,13 +574,15 @@
 
 .rent-bill-count {
   flex: 0 0 auto;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .rent-bills-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(145px, 190px);
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 200px);
+  align-items: end;
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -427,22 +594,23 @@
 
 .rent-filter-field {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .rent-filter-field select {
   width: 100%;
   min-width: 0;
-  min-height: 43px;
-  padding: 9px 10px;
-  color: var(--text);
+  min-height: 40px;
+  padding: 8px 10px;
+  color: var(--text-primary);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .rent-bill-card {
@@ -450,31 +618,33 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
+  background: var(--surface);
 }
 
 .rent-bill-card-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 15px;
-  padding-bottom: 13px;
-  border-bottom: 1px solid #edf0f5;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
 }
 
 .rent-bill-person {
   display: grid;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
 .rent-bill-person strong {
   overflow-wrap: anywhere;
-  font-size: 13px;
+  color: var(--text-heading);
+  font-size: 14px;
 }
 
 .rent-bill-person span {
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .rent-bill-amount {
@@ -486,48 +656,51 @@
 
 .rent-bill-amount > strong {
   overflow-wrap: anywhere;
+  color: var(--text-heading);
   font-size: 17px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .rent-issued-status {
-  padding: 4px 8px;
+  padding: 3px 9px;
   color: var(--color-success);
   background: var(--color-success-soft);
   border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .rent-bill-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 12px;
-  padding: 14px 0;
+  gap: 12px;
+  padding: 12px 0;
 }
 
 .rent-bill-details > span {
   display: grid;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
 .rent-bill-details small {
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
 }
 
 .rent-bill-details strong {
   overflow-wrap: anywhere;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.5;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 .rent-bill-breakdown {
   padding-top: 12px;
-  border-top: 1px solid #edf0f5;
-  font-size: 11px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
 }
 
 .rent-breakdown-list {
@@ -540,8 +713,8 @@
   display: flex;
   justify-content: space-between;
   gap: 14px;
-  padding: 11px 0;
-  border-top: 1px solid #edf0f5;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
 }
 
 .rent-breakdown-row > div {
@@ -553,13 +726,14 @@
 .rent-breakdown-row > div strong,
 .rent-breakdown-row > strong {
   overflow-wrap: anywhere;
-  font-size: 11px;
+  color: var(--text-heading);
+  font-size: 12.5px;
 }
 
 .rent-breakdown-row > div span {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .rent-breakdown-row > strong {
@@ -570,20 +744,20 @@
 .rent-success-message {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  margin: 0 0 18px;
-  padding: 12px 13px;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
   color: var(--color-success);
-  background: #f0faf4;
-  border: 1px solid #cdebd8;
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-success-border);
   border-radius: var(--radius);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .rent-success-message > svg {
   flex: 0 0 auto;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .rent-success-message span {
@@ -594,10 +768,10 @@
 .rent-dismiss-message {
   display: grid;
   flex: 0 0 auto;
-  width: 27px;
-  height: 27px;
+  width: 28px;
+  height: 28px;
   place-items: center;
-  margin: -4px -5px 0 0;
+  margin: -4px -4px 0 0;
   color: inherit;
   background: transparent;
   border: 0;
@@ -607,16 +781,16 @@
 .rent-form-error {
   margin: 0;
   color: var(--color-danger);
-  font-size: 11px;
-  line-height: 1.6;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .rent-currency-hint {
-  margin-top: -8px;
+  margin-top: -6px;
 }
 
 .rent-confirm-copy {
-  margin: 0 0 22px;
+  margin: 0 0 20px;
 }
 
 .rent-spin {
@@ -624,82 +798,20 @@
 }
 
 @keyframes rent-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (max-width: 1150px) {
-  .rent-workspace-grid {
-    grid-template-columns: minmax(0, 1fr);
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@media (max-width: 760px) {
-  .rent-page-heading {
-    align-items: stretch;
-  }
-
-  .rent-stats-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .rent-stat-card {
-    padding: 14px;
-  }
-
-  .rent-stat-card strong {
-    font-size: 21px;
-  }
-
-  .rent-bills-toolbar {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rent-bill-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 10px;
-  }
-
-  .rent-bill-card {
-    padding: 13px;
-  }
-
-  .rent-bill-amount > strong {
-    font-size: 15px;
-  }
-
-  .rent-modal {
-    padding: 20px 16px;
-  }
-
-  .rent-modal .property-form-actions {
-    flex-direction: column-reverse;
-  }
-
-  .rent-modal .property-form-actions > .button {
-    width: 100%;
-  }
-
-  .rent-result-counts {
-    gap: 12px 8px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rent-spin {
-    animation: none;
-  }
-}
-
-/* Rent-rate coverage: quickly identify rooms that still need a rate. */
+/* Rent-rate coverage */
 .rent-rate-coverage {
   display: grid;
   gap: 10px;
-  margin: 0 0 13px;
-  padding: 13px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
   background: var(--surface-secondary);
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 12px;
 }
 
 .rent-rate-coverage-top {
@@ -711,34 +823,36 @@
 
 .rent-rate-coverage-top > div {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .rent-rate-coverage-top > div > strong {
-  color: var(--text);
-  font-size: 12px;
+  color: var(--text-heading);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .rent-rate-coverage-top > div > span {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .rent-rate-coverage-count {
   flex: 0 0 auto;
   color: var(--color-success);
-  font-size: 17px;
+  font-size: 18px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .rent-rate-coverage-count.is-missing {
-  color: var(--color-warning, #a66a13);
+  color: var(--color-warning);
 }
 
 .rent-rate-coverage-track {
-  height: 7px;
+  height: 6px;
   overflow: hidden;
   background: var(--border);
   border-radius: 999px;
@@ -749,15 +863,15 @@
   height: 100%;
   background: var(--color-success);
   border-radius: inherit;
-  transition: width 180ms ease;
+  transition: width 180ms var(--ease-standard);
 }
 
 .rent-missing-rate-panel {
   margin: 0 0 14px;
   overflow: hidden;
-  border: 1px solid #e9d8b7;
-  border-radius: 11px;
-  background: #fffdf8;
+  border: 1px solid var(--color-warning-border);
+  border-radius: 12px;
+  background: var(--color-warning-soft);
 }
 
 .rent-missing-rate-panel > summary {
@@ -765,7 +879,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 13px;
+  padding: 12px 16px;
   cursor: pointer;
   list-style: none;
 }
@@ -776,33 +890,37 @@
 
 .rent-missing-rate-panel > summary > span {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .rent-missing-rate-panel > summary strong {
-  color: var(--text);
-  font-size: 11px;
+  color: var(--text-heading);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .rent-missing-rate-panel > summary small {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .rent-missing-rate-panel > summary b {
   flex: 0 0 auto;
-  padding: 5px 8px;
-  color: #85550d;
-  background: #fff0d4;
+  padding: 4px 10px;
+  color: var(--color-warning);
+  background: var(--surface);
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .rent-missing-rate-list {
   display: grid;
-  padding: 0 12px 10px;
+  padding: 0 16px 8px;
+  border-top: 1px solid var(--color-warning-border);
+  background: var(--surface);
 }
 
 .rent-missing-rate-item {
@@ -811,52 +929,40 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid #f0e5d2;
+  border-top: 1px solid var(--border);
+}
+
+.rent-missing-rate-item:first-child {
+  border-top: 0;
 }
 
 .rent-missing-rate-copy {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .rent-missing-rate-copy strong {
   overflow-wrap: anywhere;
-  color: var(--text);
-  font-size: 11px;
+  color: var(--text-heading);
+  font-size: 13px;
 }
 
 .rent-missing-rate-copy > span {
   overflow-wrap: anywhere;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .rent-missing-rate-action {
   flex: 0 0 auto;
-  min-height: 32px;
-  padding: 6px 9px;
-  font-size: 10px;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 12px;
 }
 
-@media (max-width: 520px) {
-  .rent-missing-rate-item {
-    align-items: flex-start;
-  }
-
-  .rent-missing-rate-action {
-    padding-inline: 7px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rent-rate-coverage-track > span {
-    transition: none;
-  }
-}
-
-/* Compact switcher for the two long rent review sections. */
+/* Switcher between Rent Rate History and Issued Rent Bills */
 .rent-review-switcher {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -867,19 +973,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
-  min-height: 48px;
-  padding: 11px 14px;
-  color: var(--muted);
+  min-height: 44px;
+  padding: 10px 14px;
+  color: var(--text-secondary);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius, 12px);
+  border-radius: var(--radius);
   font: inherit;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+  transition: color 140ms var(--ease-standard), background-color 140ms var(--ease-standard), border-color 140ms var(--ease-standard);
 }
 
 .rent-review-tab > span {
@@ -891,27 +997,28 @@
 .rent-review-tab > small {
   display: inline-grid;
   flex: 0 0 auto;
-  min-width: 23px;
+  min-width: 24px;
   height: 22px;
   place-items: center;
   padding: 0 6px;
-  color: var(--muted);
+  color: var(--text-secondary);
   background: var(--surface-secondary);
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .rent-review-tab:hover {
-  color: var(--text);
-  border-color: var(--color-action);
+  color: var(--text-heading);
+  border-color: var(--border-strong);
 }
 
 .rent-review-tab.is-active {
   color: var(--color-action);
   background: var(--color-action-soft);
   border-color: var(--color-action);
+  font-weight: 600;
 }
 
 .rent-review-tab.is-active > small {
@@ -919,37 +1026,7 @@
   background: var(--surface);
 }
 
-.rent-review-tab:focus-visible {
-  outline: 3px solid var(--color-action-soft);
-  outline-offset: 2px;
-}
-
-@media (max-width: 520px) {
-  .rent-review-switcher {
-    gap: 7px;
-  }
-
-  .rent-review-tab {
-    gap: 6px;
-    min-height: 46px;
-    padding: 9px 7px;
-    font-size: 10px;
-  }
-
-  .rent-review-tab > small {
-    min-width: 20px;
-    height: 20px;
-    padding-inline: 5px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rent-review-tab {
-    transition: none;
-  }
-}
-/* Desktop rate-history table mirrors the downloadable PDF. The existing card
-   list remains the mobile presentation to preserve comfortable small-screen use. */
+/* Desktop rate-history table */
 .rent-rate-table-wrap {
   display: none;
 }
@@ -960,7 +1037,7 @@
     width: 100%;
     overflow-x: auto;
     border: 1px solid var(--border);
-    border-radius: 11px;
+    border-radius: 12px;
   }
 
   .rent-rate-table {
@@ -968,17 +1045,17 @@
     min-width: 540px;
     border-collapse: separate;
     border-spacing: 0;
-    color: var(--text);
-    font-size: 11px;
+    color: var(--text-primary);
+    font-size: 12.5px;
   }
 
   .rent-rate-table th {
-    padding: 12px 11px;
-    color: #fff;
+    padding: 12px 14px;
+    color: #ffffff;
     background: #102c50;
     border-bottom: 1px solid #102c50;
-    font-size: 10px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     text-align: left;
     white-space: nowrap;
   }
@@ -992,13 +1069,13 @@
   }
 
   .rent-rate-table td {
-    padding: 11px;
+    padding: 12px 14px;
     vertical-align: middle;
     border-bottom: 1px solid var(--border);
   }
 
   .rent-rate-table tbody tr:nth-child(even) td {
-    background: var(--surface-secondary, #faf9f6);
+    background: var(--surface-secondary);
   }
 
   .rent-rate-table tbody tr:last-child td {
@@ -1018,27 +1095,29 @@
   }
 
   .rent-rate-table-primary {
-    color: var(--text);
-    font-size: 11px;
+    color: var(--text-heading);
+    font-size: 13px;
+    font-weight: 600;
   }
 
   .rent-rate-table-secondary {
-    margin-top: 3px;
-    color: var(--muted);
-    font-size: 9px;
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: 11.5px;
     line-height: 1.4;
   }
 
   .rent-rate-table-note {
     margin-top: 4px;
     color: var(--text-tertiary);
-    font-size: 9px;
+    font-size: 11.5px;
     line-height: 1.4;
   }
 
   .rent-rate-table-amount {
-    color: var(--text);
-    font-size: 11px;
+    color: var(--text-heading);
+    font-size: 13px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
@@ -1046,26 +1125,97 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 7px;
+    gap: 8px;
     min-width: 145px;
   }
 
   .rent-rate-table-lock {
     color: var(--text-tertiary);
-    font-size: 9px;
+    font-size: 11.5px;
     line-height: 1.35;
   }
 
   .rent-rate-table-lock.is-locked {
-    color: var(--color-warning, #9a6700);
+    color: var(--color-warning);
   }
 
   .rent-rate-table .rent-rate-delete-button {
     min-height: 30px;
-    padding: 5px 7px;
+    padding: 4px 8px;
   }
 
   .rent-rate-list {
     display: none;
+  }
+}
+
+@media (max-width: 1150px) {
+  .rent-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .rent-page-heading {
+    align-items: stretch;
+  }
+
+  .rent-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .rent-stat-card {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .rent-bills-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rent-bill-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .rent-bill-card {
+    padding: 14px;
+  }
+
+  .rent-rate-preview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rent-modal {
+    padding: 20px 16px;
+  }
+
+  .rent-modal .property-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .rent-modal .property-form-actions > .button {
+    width: 100%;
+  }
+
+  .rent-review-switcher {
+    gap: 8px;
+  }
+
+  .rent-review-tab {
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rent-spin,
+  .rent-rate-coverage-track > span,
+  .rent-review-tab {
+    animation: none;
+    transition: none;
   }
 }

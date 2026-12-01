@@ -430,7 +430,7 @@ export function FinancialReportsPage({
       <header className="financial-reports-heading">
         <div>
           <p className="financial-reports-eyebrow">
-            FINANCE · ANALYTICS
+            Finance · Analytics
           </p>
 
           <h1>Financial Overview</h1>

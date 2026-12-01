@@ -1957,8 +1957,8 @@ service cloud.firestore {
         && getAfter(lockPath).data.tenantId == data.tenantId;
     }
 
-    // New assignment/month lock permits separate non-overlapping tenants to
-    // receive their own prorated invoice when a room changes occupants mid-month.
+    // Assignment/month lock permits separate non-overlapping tenants to each
+    // receive their own full monthly invoice when a room changes occupants mid-month.
     match /users/{userId}/rentBillAssignmentMonthLocks/{lockId} {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId)

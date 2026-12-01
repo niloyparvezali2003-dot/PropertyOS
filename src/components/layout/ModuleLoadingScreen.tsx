@@ -47,7 +47,7 @@ export function ModuleLoadingScreen({
           {!loadError && <span className="module-loading-orbit" />}
         </div>
 
-        <p className="module-loading-kicker">PROPERTYOS WORKSPACE</p>
+        <p className="module-loading-kicker">PropertyOS workspace</p>
         <h1 className="module-loading-title">{title}</h1>
         <p className="module-loading-message">{message}</p>
 

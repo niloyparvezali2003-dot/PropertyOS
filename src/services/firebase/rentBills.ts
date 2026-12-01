@@ -112,6 +112,27 @@ export type RentBillGenerationResult = {
   errors: RentBillGenerationError[]
 }
 
+export type RentBillGenerationPreviewItem = {
+  assignmentId: string
+  tenantName: string
+  tenantCode: string
+  roomCode: string
+  roomNumber: string
+  occupancyStartDate: string
+  occupancyEndDate: string
+  chargedDays: number
+  daysInMonth: number
+  rateBreakdown: RentBillRateSnapshot[]
+  totalMinor: number
+  alreadyExists: boolean
+  errorMessage: string | null
+}
+
+export type RentBillGenerationPreview = {
+  billingMonth: string
+  items: RentBillGenerationPreviewItem[]
+}
+
 export type MoveOutRentBillGenerationResult = {
   billingMonths: string[]
   created: number
@@ -664,115 +685,57 @@ function convertAssignmentsToSnapshotRecords(
    RENT RATE CALCULATION
 ========================================================= */
 
-function calculateRateBreakdown(
+function calculateMonthlyRentSnapshot(
   roomCode: string,
-  startDate: string,
-  endDate: string,
-  monthDayCount: number,
+  occupancyStartDate: string,
+  occupancyEndDate: string,
   rates: RoomRentRateRecord[],
 ): RentBillRateSnapshot[] {
+  // Rent is billed by calendar month, not by occupied day. If an assignment
+  // overlaps even one day of the month, the tenant owes one complete monthly
+  // rent amount. The occupied dates are retained only as audit information.
+  // When a rate changes during the tenant's occupancy, use the latest rate
+  // that became effective on or before their last occupied day in that month.
   const applicableRates = rates
-    .filter((rate) => rate.effectiveFrom <= endDate)
-    .sort((a, b) =>
-      a.effectiveFrom.localeCompare(b.effectiveFrom),
-    )
+    .filter((rate) => rate.effectiveFrom <= occupancyEndDate)
+    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
 
-  for (
-    let index = 1;
-    index < applicableRates.length;
-    index += 1
-  ) {
-    if (
-      applicableRates[index - 1].effectiveFrom ===
-      applicableRates[index].effectiveFrom
-    ) {
+  for (let index = 1; index < applicableRates.length; index += 1) {
+    if (applicableRates[index - 1].effectiveFrom === applicableRates[index].effectiveFrom) {
       throw new InvalidRentBillingDataError(
         `Room ${roomCode} has more than one rent rate for ${applicableRates[index].effectiveFrom}.`,
       )
     }
   }
 
-  const boundaries = new Set<string>([
-    startDate,
-    addDays(endDate, 1),
-  ])
-
-  for (const rate of applicableRates) {
-    if (
-      rate.effectiveFrom > startDate &&
-      rate.effectiveFrom <= endDate
-    ) {
-      boundaries.add(rate.effectiveFrom)
-    }
+  const effectiveRate = applicableRates[applicableRates.length - 1]
+  if (!effectiveRate) {
+    throw new MissingRentRateError(roomCode, occupancyEndDate)
   }
 
-  const orderedBoundaries = [...boundaries].sort()
-  const result: RentBillRateSnapshot[] = []
-
-  for (
-    let index = 0;
-    index < orderedBoundaries.length - 1;
-    index += 1
+  const occupiedDays = inclusiveDayCount(occupancyStartDate, occupancyEndDate)
+  if (
+    !Number.isSafeInteger(effectiveRate.monthlyRentMinor) ||
+    effectiveRate.monthlyRentMinor <= 0 ||
+    !Number.isSafeInteger(occupiedDays) ||
+    occupiedDays <= 0
   ) {
-    const segmentStartDate = orderedBoundaries[index]
-    const segmentEndDate = addDays(
-      orderedBoundaries[index + 1],
-      -1,
-    )
-
-    let effectiveRate: RoomRentRateRecord | undefined
-
-    for (const rate of applicableRates) {
-      if (rate.effectiveFrom <= segmentStartDate) {
-        effectiveRate = rate
-      } else {
-        break
-      }
-    }
-
-    if (!effectiveRate) {
-      throw new MissingRentRateError(
-        roomCode,
-        segmentStartDate,
-      )
-    }
-
-    const chargedDays = inclusiveDayCount(
-      segmentStartDate,
-      segmentEndDate,
-    )
-
-    const amountMinor = Math.round(
-      (
-        effectiveRate.monthlyRentMinor *
-        chargedDays
-      ) / monthDayCount,
-    )
-
-    if (!Number.isSafeInteger(amountMinor)) {
-      throw new InvalidRentBillingDataError(
-        'A calculated rent segment exceeds the safe financial limit.',
-      )
-    }
-
-    result.push({
-      rateId: effectiveRate.id,
-      effectiveFrom: effectiveRate.effectiveFrom,
-      monthlyRentMinor: effectiveRate.monthlyRentMinor,
-      segmentStartDate,
-      segmentEndDate,
-      chargedDays,
-      amountMinor,
-    })
-  }
-
-  if (result.length === 0) {
     throw new InvalidRentBillingDataError(
-      `No chargeable period was calculated for room ${roomCode}.`,
+      'The calculated monthly rent exceeds the safe financial limit.',
     )
   }
 
-  return result
+  // A single rate snapshot represents the whole monthly charge. Do not divide
+  // by the number of days in the month or split the amount across rate dates.
+  return [{
+    rateId: effectiveRate.id,
+    effectiveFrom: effectiveRate.effectiveFrom,
+    monthlyRentMinor: effectiveRate.monthlyRentMinor,
+    segmentStartDate: occupancyStartDate,
+    segmentEndDate: occupancyEndDate,
+    chargedDays: occupiedDays,
+    amountMinor: effectiveRate.monthlyRentMinor,
+  }]
 }
 
 /* =========================================================
@@ -920,8 +883,9 @@ export async function ensureRentRateUsageLocks(
 
 /**
  * Backfill one permanent assignment/month lock for every issued bill.
- * Separate, non-overlapping tenants may now receive prorated bills for the
- * same room and month; one assignment cannot receive duplicate bills.
+ * Separate, non-overlapping tenants may each receive a full monthly bill for
+ * the same room and month when they occupied it at any time during that month;
+ * one assignment cannot receive duplicate bills.
  */
 export async function ensureRentBillAssignmentMonthLocks(
   ownerUid: string,
@@ -1375,11 +1339,10 @@ async function createRentBillForAssignmentMonth(
 
     const dayCount = daysInBillingMonth(billingMonth)
 
-    const rateBreakdown = calculateRateBreakdown(
+    const rateBreakdown = calculateMonthlyRentSnapshot(
       assignment.roomCode,
       occupancyStartDate,
       occupancyEndDate,
-      dayCount,
       rates,
     )
 
@@ -1492,6 +1455,124 @@ async function createRentBillForAssignmentMonth(
 
     return 'created'
   })
+}
+
+/* =========================================================
+   MONTHLY BILL PREVIEW
+========================================================= */
+
+/**
+ * Use the exact same monthly rate calculation as bill creation to show the
+ * full monthly amount before the user issues invoices. Occupancy dates are
+ * displayed for reference and never reduce the monthly charge.
+ */
+export function previewRentBillsForMonth(
+  rawBillingMonth: string,
+  assignments: TenantAssignmentRecord[],
+  rates: RoomRentRateRecord[],
+  existingBills: RentBillRecord[],
+): RentBillGenerationPreview {
+  const billingMonth = rentBillingMonthSchema.parse(rawBillingMonth)
+  const startOfMonth = monthStartDate(billingMonth)
+  const endOfMonth = monthEndDate(billingMonth)
+  const dayCount = daysInBillingMonth(billingMonth)
+  const existingBillKeys = new Set(
+    existingBills.map((bill) => `${bill.assignmentId}__${bill.billingMonth}`),
+  )
+
+  const relevantAssignments = assignments
+    .filter((assignment) => assignmentOverlapsMonth(assignment, billingMonth))
+    .sort((a, b) =>
+      a.roomId.localeCompare(b.roomId) ||
+      a.moveInDate.localeCompare(b.moveInDate) ||
+      a.id.localeCompare(b.id),
+    )
+
+  const items = relevantAssignments.map((assignment): RentBillGenerationPreviewItem => {
+    const occupancyStartDate = assignment.moveInDate > startOfMonth
+      ? assignment.moveInDate
+      : startOfMonth
+    const assignmentEnd = assignment.moveOutDate ?? '9999-12-31'
+    const occupancyEndDate = assignmentEnd < endOfMonth
+      ? assignmentEnd
+      : endOfMonth
+    const alreadyExists = existingBillKeys.has(`${assignment.id}__${billingMonth}`)
+
+    if (occupancyEndDate < occupancyStartDate) {
+      return {
+        assignmentId: assignment.id,
+        tenantName: assignment.tenantName,
+        tenantCode: assignment.tenantCode,
+        roomCode: assignment.roomCode,
+        roomNumber: assignment.roomNumber,
+        occupancyStartDate,
+        occupancyEndDate,
+        chargedDays: 0,
+        daysInMonth: dayCount,
+        rateBreakdown: [],
+        totalMinor: 0,
+        alreadyExists,
+        errorMessage: 'The assignment does not overlap the selected billing month.',
+      }
+    }
+
+    try {
+      const rateBreakdown = calculateMonthlyRentSnapshot(
+        assignment.roomCode,
+        occupancyStartDate,
+        occupancyEndDate,
+        rates.filter((rate) => rate.roomId === assignment.roomId),
+      )
+      const totalMinor = rateBreakdown.reduce(
+        (sum, rate) => sum + rate.amountMinor,
+        0,
+      )
+      const chargedDays = inclusiveDayCount(
+        occupancyStartDate,
+        occupancyEndDate,
+      )
+
+      if (!Number.isSafeInteger(totalMinor) || !Number.isSafeInteger(chargedDays)) {
+        throw new InvalidRentBillingDataError(
+          'The calculated bill exceeds the safe financial calculation limit.',
+        )
+      }
+
+      return {
+        assignmentId: assignment.id,
+        tenantName: assignment.tenantName,
+        tenantCode: assignment.tenantCode,
+        roomCode: assignment.roomCode,
+        roomNumber: assignment.roomNumber,
+        occupancyStartDate,
+        occupancyEndDate,
+        chargedDays,
+        daysInMonth: dayCount,
+        rateBreakdown,
+        totalMinor,
+        alreadyExists,
+        errorMessage: null,
+      }
+    } catch (error: unknown) {
+      return {
+        assignmentId: assignment.id,
+        tenantName: assignment.tenantName,
+        tenantCode: assignment.tenantCode,
+        roomCode: assignment.roomCode,
+        roomNumber: assignment.roomNumber,
+        occupancyStartDate,
+        occupancyEndDate,
+        chargedDays: inclusiveDayCount(occupancyStartDate, occupancyEndDate),
+        daysInMonth: dayCount,
+        rateBreakdown: [],
+        totalMinor: 0,
+        alreadyExists,
+        errorMessage: getRentBillErrorMessage(error),
+      }
+    }
+  })
+
+  return { billingMonth, items }
 }
 
 /* =========================================================

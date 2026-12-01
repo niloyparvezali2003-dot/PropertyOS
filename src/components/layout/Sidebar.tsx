@@ -59,7 +59,7 @@ function NavigationButton({
       aria-current={active ? 'page' : undefined}
       title={mobile ? item.label : undefined}
     >
-      <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
+      <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
       <span>{label}</span>
     </button>
   )
@@ -78,7 +78,7 @@ export function Sidebar({
 
         <div className="brand-copy">
           <strong>T&N House's</strong>
-          <span>PROPERTY MANAGEMENT</span>
+          <span>Property management</span>
         </div>
       </div>
 
@@ -178,7 +178,7 @@ export function MobileNavigation({
         hidden={!moreOpen}
       >
         <p className="mobile-nav-more-heading">
-          ALL MODULES
+          All modules
         </p>
 
         {mobileMoreNavigationItems.map((item) => (

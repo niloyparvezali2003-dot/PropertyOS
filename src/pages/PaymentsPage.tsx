@@ -780,7 +780,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
             </div>
           )}
 
-          <div className="payments-section-heading" style={{ marginTop: 22, marginBottom: 0 }}><div><h2>Outstanding balances</h2><p className="payments-section-subtitle">Allocate new receipts to issued bills and any previous due already recorded for this tenant.</p></div></div>
+          <div className="payments-section-heading payment-subsection-heading--tight"><div><h2>Outstanding balances</h2><p className="payments-section-subtitle">Allocate new receipts to issued bills and any previous due already recorded for this tenant.</p></div></div>
 
           {!selectedTenantId ? <div className="payment-empty-state">Select a tenant to view their outstanding opening balance, rent, and electricity bills.</div> : (
             <div className="payment-bill-list">
@@ -832,9 +832,9 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
           {overAllocated && <div className="payment-error" role="alert">One or more allocations exceed the current outstanding bill balance.</div>}
           {receivedBelowAllocated && <div className="payment-error" role="alert">Amount received is less than the total allocated to outstanding balances. Increase the received amount or lower the allocations.</div>}
 
-          {formError && <div className="payment-error" role="alert" style={{ marginTop: 12 }}>{formError}</div>}
-          <div className="payment-submit-row"><button className="button-primary" type="submit" disabled={isSaving || isLoading || !selectedTenantId || hasInvalidReceived || hasInvalidAllocation || overAllocated || invalidOpeningAllocation || overOpeningAllocation || receivedBelowAllocated || applyingCreditKey !== null}>{isSaving ? <LoaderCircle size={17} className="animate-spin" /> : <Banknote size={17} />}{isSaving ? 'Recording payment…' : 'Record payment & issue receipt'}</button></div>
-          <p className="payments-section-subtitle" style={{ marginTop: 12 }}>Payment receipts, bill-balance changes, and advance-credit changes are written atomically. Issued bills are never edited, and applying advance credit does not count as a second payment.</p>
+          {formError && <div className="payment-error payment-form-error" role="alert">{formError}</div>}
+          <div className="payment-submit-row"><button className="button button-primary" type="submit" disabled={isSaving || isLoading || !selectedTenantId || hasInvalidReceived || hasInvalidAllocation || overAllocated || invalidOpeningAllocation || overOpeningAllocation || receivedBelowAllocated || applyingCreditKey !== null}>{isSaving ? <LoaderCircle size={17} className="animate-spin" /> : <Banknote size={17} />}{isSaving ? 'Recording payment…' : 'Record payment & issue receipt'}</button></div>
+          <p className="payments-section-subtitle payment-submit-note">Payment receipts, bill-balance changes, and advance-credit changes are written atomically. Issued bills are never edited, and applying advance credit does not count as a second payment.</p>
         </form>
 
         <section className="payments-history-panel">

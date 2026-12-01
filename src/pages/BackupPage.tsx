@@ -177,7 +177,7 @@ export function BackupPage({ ownerUid }: BackupPageProps) {
             <header className="backup-page-heading">
                 <div>
                     <p className="backup-eyebrow">
-                        SECURITY Â· DATA PROTECTION
+                        Security · Data protection
                     </p>
 
                     <h1>Backup & Recovery</h1>
@@ -259,7 +259,7 @@ export function BackupPage({ ownerUid }: BackupPageProps) {
 
                         <p>
                             {progress
-                                ? `Collection group: ${progress.collectionName} Â· ` +
+                                ? `Collection group: ${progress.collectionName} · ` +
                                 `${progress.current} of ${progress.total}`
                                 : 'Preparing the export...'}
                         </p>
@@ -310,7 +310,7 @@ export function BackupPage({ ownerUid }: BackupPageProps) {
                         disabled={isInspectingRestore || isRestoring}
                     >
                         {isInspectingRestore ? <LoaderCircle size={17} className="backup-spin" /> : <Upload size={17} />}
-                        {isInspectingRestore ? 'Checking backupâ€¦' : 'Choose backup JSON'}
+                        {isInspectingRestore ? 'Checking backup…' : 'Choose backup JSON'}
                     </button>
                     <input
                         ref={restoreFileInputRef}
@@ -327,8 +327,8 @@ export function BackupPage({ ownerUid }: BackupPageProps) {
                         <LoaderCircle size={18} className="backup-spin" />
                         <span>
                             {restoreProgress
-                                ? `Checking ${restoreProgress.label} (${restoreProgress.current} of ${restoreProgress.total})â€¦`
-                                : 'Validating backup and checking destination recordsâ€¦'}
+                                ? `Checking ${restoreProgress.label} (${restoreProgress.current} of ${restoreProgress.total})…`
+                                : 'Validating backup and checking destination records…'}
                         </span>
                     </div>
                 )}
@@ -348,7 +348,7 @@ export function BackupPage({ ownerUid }: BackupPageProps) {
 
                         {restorePlan.conflicts.length > 0 ? (
                             <div className="backup-restore-conflicts" role="alert">
-                                <strong>Restore blocked â€” resolve these conflicts first.</strong>
+                                <strong>Restore blocked — resolve these conflicts first.</strong>
                                 <p>No records have been imported. Existing documents will not be overwritten.</p>
                                 <ul>
                                     {restorePlan.conflicts.map((conflict) => <li key={conflict}>{conflict}</li>)}
@@ -369,7 +369,7 @@ export function BackupPage({ ownerUid }: BackupPageProps) {
                             disabled={isRestoring || isInspectingRestore || restorePlan.conflicts.length > 0 || restorePlan.newDocuments === 0}
                         >
                             {isRestoring ? <LoaderCircle size={18} className="backup-spin" /> : <RotateCcw size={18} />}
-                            {isRestoring ? 'Restoring recordsâ€¦' : restorePlan.newDocuments === 0 && restorePlan.conflicts.length === 0 ? 'Backup already present' : 'Restore missing records'}
+                            {isRestoring ? 'Restoring records…' : restorePlan.newDocuments === 0 && restorePlan.conflicts.length === 0 ? 'Backup already present' : 'Restore missing records'}
                         </button>
                     </div>
                 )}
@@ -380,7 +380,7 @@ export function BackupPage({ ownerUid }: BackupPageProps) {
                         <span>
                             {restoreProgress
                                 ? `Restoring ${restoreProgress.label}: ${restoreProgress.current} of ${restoreProgress.total}`
-                                : 'Preparing restore sessionâ€¦'}
+                                : 'Preparing restore session…'}
                         </span>
                     </div>
                 )}

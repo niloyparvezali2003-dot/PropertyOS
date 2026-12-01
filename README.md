@@ -104,7 +104,7 @@ The current workspace branding is **T&N House's**. PropertyOS is designed for de
 - Select rooms associated with active tenants when setting a rent rate.
 - Generate monthly rent bills for a selected billing month.
 - Preserve rate snapshots and charge-period details on issued rent bills.
-- Prevent duplicate room/month bill generation through room/month safeguards.
+- Prevent duplicate bills for the same tenant assignment and billing month while allowing different tenants who occupied the same room in that month to each receive their own full monthly bill.
 - Protect rates referenced by issued bills from unsafe deletion.
 - Switch between **Rent Rate History** and **Issued Rent Bills** to reduce page scrolling.
 - Present rate history as a desktop table while retaining a mobile-friendly layout.
@@ -247,9 +247,12 @@ These rules are important for keeping reports and balances consistent.
 ### Rent billing
 
 - Rent rates are effective-dated records.
-- A monthly rent bill uses the effective rate/rate snapshot for its charge period.
-- Issued bills preserve their historical amount and rate breakdown.
-- Room/month safeguards prevent duplicate rent bills for the same room and billing month.
+- Rent is charged by calendar month, never prorated by occupied days. If a tenant assignment overlaps even one day of a month, that assignment receives one full monthly rent charge. This rule is the same for 28-, 29-, 30-, and 31-day months.
+- Occupancy dates and occupied-day counts are saved for audit/reference only; they do not reduce or divide the monthly rent.
+- A monthly bill uses the latest rent rate effective on or before the assignment's last occupied day in that billing month. That one monthly rate is charged in full for the month, even if the rate became effective partway through the month.
+- The bill-generation screen previews the full monthly amount and the occupancy dates before issuance.
+- Issued bills preserve their historical amount and rate breakdown. Bills already issued under the previous day-proration rule are not silently rewritten by a code update.
+- Assignment/month safeguards prevent duplicate rent bills for the same tenant assignment while allowing separate non-overlapping tenants in one room to receive separate full monthly bills for the same month.
 - Current room assignments are separate records, even when one tenant occupies multiple rooms.
 
 ### Current billing vs. previous due

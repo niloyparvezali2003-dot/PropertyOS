@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowRightLeft, CalendarDays, CheckCircle2, ChevronDown, ChevronUp, Clock3, DoorOpen, History, LogOut, RefreshCw, UserRound, Users } from 'lucide-react'
+import { ArrowRightLeft, CalendarDays, CheckCircle2, ChevronDown, ChevronUp, Clock3, DoorOpen, History, LogOut, RefreshCw, Users } from 'lucide-react'
 
 import { listRooms, type RoomRecord } from '../../services/firebase/rooms'
 import { recordAuditEvent } from '../../services/firebase/audit'
@@ -498,7 +498,7 @@ export function TenantAssignmentsPanel({ ownerUid, activeSection, onSectionChang
             </div>
           ) : (
             <>
-              <label className="tenant-assignment-field" style={{ maxWidth: 360, marginBottom: 14 }}>
+              <label className="tenant-assignment-field tenant-assignment-property-filter">
                 <span>Filter by property</span>
                 <select
                   value={currentPropertyFilter}
@@ -517,81 +517,98 @@ export function TenantAssignmentsPanel({ ownerUid, activeSection, onSectionChang
               {visibleCurrentAssignments.length === 0 ? (
                 <div className="tenant-assignment-empty">No current assignments found for this property.</div>
               ) : (
-                <div className="tenant-assignment-list">
-                  {visibleCurrentAssignments.map((assignment) => {
-                const propertyName = propertyById.get(assignment.propertyId)?.name ?? assignment.propertyCode
-                const isMovingOut = moveOutAssignmentId === assignment.id
+                <div className="tenant-assignment-table-wrap">
+                  <table className="tenant-assignment-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" className="tenant-assignment-serial">#</th>
+                        <th scope="col">Tenant</th>
+                        <th scope="col">Room</th>
+                        <th scope="col">Property / floor</th>
+                        <th scope="col">Move-in</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleCurrentAssignments.map((assignment, index) => {
+                        const propertyName = propertyById.get(assignment.propertyId)?.name ?? assignment.propertyCode
+                        const isMovingOut = moveOutAssignmentId === assignment.id
 
-                return (
-                  <article className="tenant-assignment-item" key={assignment.id}>
-                    <div className="tenant-assignment-item-topline">
-                      <div className="tenant-assignment-person">
-                        <span className="tenant-assignment-avatar"><UserRound size={18} aria-hidden="true" /></span>
-                        <div>
-                          <strong>{assignment.tenantName}</strong>
-                          <span>{assignment.tenantCode}</span>
-                        </div>
-                      </div>
-                      <span className="tenant-assignment-status is-current">Current</span>
-                    </div>
-
-                    <div className="tenant-assignment-item-details">
-                      <div><small>Room</small><strong>{assignment.roomNumber}</strong></div>
-                      <div><small>Property / floor</small><strong>{propertyName} · {assignment.floorName}</strong></div>
-                      <div><small>Move-in</small><strong>{assignment.moveInDate}</strong></div>
-                    </div>
-
-                    {assignment.notes && <p className="tenant-assignment-note">{assignment.notes}</p>}
-
-                    {isMovingOut ? (
-                      <form className="tenant-assignment-moveout-form" onSubmit={handleMoveOut}>
-                        <label className="tenant-assignment-field">
-                          <span>Move-out date</span>
-                          <input
-                            type="date"
-                            value={moveOutForm.moveOutDate}
-                            min={assignment.moveInDate}
-                            onChange={(event) => setMoveOutForm((current) => ({ ...current, moveOutDate: event.target.value }))}
-                            required
-                            disabled={isSaving}
-                          />
-                        </label>
-                        <label className="tenant-assignment-field">
-                          <span>Move-out notes <small>(optional)</small></span>
-                          <textarea
-                            value={moveOutForm.moveOutNotes}
-                            onChange={(event) => setMoveOutForm((current) => ({ ...current, moveOutNotes: event.target.value }))}
-                            rows={2}
-                            maxLength={1000}
-                            placeholder="Reason or handover notes"
-                            disabled={isSaving}
-                          />
-                        </label>
-                        <div className="tenant-assignment-inline-actions">
-                          <button type="button" className="tenant-assignment-secondary-button" onClick={() => setMoveOutAssignmentId(null)} disabled={isSaving}>Cancel</button>
-                          <button type="submit" className="tenant-assignment-danger-button" disabled={isSaving}>{isSaving ? 'Saving…' : 'Confirm move-out'}</button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="tenant-assignment-item-actions">
-                        <button
-                          type="button"
-                          className="tenant-assignment-danger-button"
-                          onClick={() => {
-                            setFormError('')
-                            setMoveOutForm(emptyMoveOutForm())
-                            setMoveOutAssignmentId(assignment.id)
-                          }}
-                          disabled={isSaving}
-                        >
-                          <LogOut size={15} aria-hidden="true" />
-                          Move out
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                )
-                  })}
+                        return (
+                          <Fragment key={assignment.id}>
+                            <tr>
+                              <td className="tenant-assignment-serial">{index + 1}</td>
+                              <td className="tenant-assignment-table-tenant">
+                                <strong>{assignment.tenantName}</strong>
+                                <small>{assignment.tenantCode}</small>
+                              </td>
+                              <td>{assignment.roomNumber}</td>
+                              <td>{propertyName} · {assignment.floorName}</td>
+                              <td>{assignment.moveInDate}</td>
+                              <td><span className="tenant-assignment-status is-current">Current</span></td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="tenant-assignment-danger-button"
+                                  onClick={() => {
+                                    setFormError('')
+                                    setMoveOutForm(emptyMoveOutForm())
+                                    setMoveOutAssignmentId(assignment.id)
+                                  }}
+                                  disabled={isSaving || isMovingOut}
+                                >
+                                  <LogOut size={15} aria-hidden="true" />
+                                  Move out
+                                </button>
+                              </td>
+                            </tr>
+                            {assignment.notes && (
+                              <tr className="tenant-assignment-notes-row" key={`${assignment.id}-notes`}>
+                                <td />
+                                <td colSpan={6}>{assignment.notes}</td>
+                              </tr>
+                            )}
+                            {isMovingOut && (
+                              <tr className="tenant-assignment-moveout-row" key={`${assignment.id}-moveout`}>
+                                <td />
+                                <td colSpan={6}>
+                                  <form className="tenant-assignment-moveout-form" onSubmit={handleMoveOut}>
+                                    <label className="tenant-assignment-field">
+                                      <span>Move-out date</span>
+                                      <input
+                                        type="date"
+                                        value={moveOutForm.moveOutDate}
+                                        min={assignment.moveInDate}
+                                        onChange={(event) => setMoveOutForm((current) => ({ ...current, moveOutDate: event.target.value }))}
+                                        required
+                                        disabled={isSaving}
+                                      />
+                                    </label>
+                                    <label className="tenant-assignment-field">
+                                      <span>Move-out notes <small>(optional)</small></span>
+                                      <textarea
+                                        value={moveOutForm.moveOutNotes}
+                                        onChange={(event) => setMoveOutForm((current) => ({ ...current, moveOutNotes: event.target.value }))}
+                                        rows={2}
+                                        maxLength={1000}
+                                        placeholder="Reason or handover notes"
+                                        disabled={isSaving}
+                                      />
+                                    </label>
+                                    <div className="tenant-assignment-inline-actions">
+                                      <button type="button" className="tenant-assignment-secondary-button" onClick={() => setMoveOutAssignmentId(null)} disabled={isSaving}>Cancel</button>
+                                      <button type="submit" className="tenant-assignment-danger-button" disabled={isSaving}>{isSaving ? 'Saving…' : 'Confirm move-out'}</button>
+                                    </div>
+                                  </form>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        )
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </>

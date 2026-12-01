@@ -86,7 +86,7 @@ function StatusCard({ title, message, detail, action }: StatusCardProps) {
       <section className="auth-card auth-status-card">
         <div className="auth-brand">
           <span className="brand-mark"><img src="/icon-192.png" alt="T&N House's" /></span>
-          <div><strong>T&N House's</strong><span>PROPERTYOS MANAGEMENT</span></div>
+          <div><strong>T&N House's</strong><span>PropertyOS management</span></div>
         </div>
         <h1>{title}</h1>
         <p className="auth-status-message">{message}</p>

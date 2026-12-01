@@ -1,32 +1,30 @@
-/* T&N House's — full-height mobile More / All Modules panel.
-   Header and bottom navigation remain unchanged. */
-@media (max-width: 760px) {
+/* Full-height tablet-portrait & mobile More / All Modules drawer */
+@media (max-width: 900px) {
   .mobile-nav-more-panel {
     position: fixed;
-    z-index: 29;
-    top: 62px;
+    z-index: 39;
+    top: 60px;
     right: 0;
-    bottom: calc(65px + env(safe-area-inset-bottom));
+    bottom: calc(61px + env(safe-area-inset-bottom));
     left: 0;
 
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
     gap: 8px;
 
     width: 100%;
-    max-height: none;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
 
-    padding: 16px max(16px, env(safe-area-inset-left)) 20px
+    padding: 16px max(16px, env(safe-area-inset-left)) 24px
       max(16px, env(safe-area-inset-right));
     border: 0;
-    border-top: 1px solid var(--border, #e8e1d5);
+    border-top: 1px solid var(--border, #e4ded2);
     border-radius: 0;
-    background: var(--surface-page, #f6f3eb);
+    background: var(--surface-page, #f7f5f0);
     box-shadow: none;
   }
 
@@ -35,55 +33,61 @@
   }
 
   .mobile-nav-more-heading {
-    flex: 0 0 auto;
-    margin: 0 0 2px;
-    padding: 2px 2px 8px;
-    color: var(--text-secondary, #64748b);
-    font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 0.09em;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0 4px 6px;
+    color: var(--text-secondary, #5a687a);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   .mobile-nav-more-panel .mobile-nav-link {
     display: flex;
-    flex: 0 0 auto;
     align-items: center;
     justify-content: flex-start;
     gap: 12px;
 
     width: 100%;
     min-width: 0;
-    min-height: 49px;
-    padding: 11px 14px;
+    min-height: 48px;
+    padding: 10px 14px;
 
-    border: 1px solid var(--border, #e8e1d5);
+    border: 1px solid var(--border, #e4ded2);
     border-radius: 10px;
-    background: #fff;
-    color: var(--text-primary, #26364a);
-    box-shadow: 0 1px 2px rgb(16 44 80 / 4%);
+    background: var(--surface, #ffffff);
+    color: var(--text-primary, #1f2e42);
+    box-shadow: var(--shadow-card);
 
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
   }
 
   .mobile-nav-more-panel .mobile-nav-link svg {
-    flex: 0 0 20px;
+    flex: 0 0 18px;
     color: var(--text-heading, #102c50);
   }
 
   .mobile-nav-more-panel .mobile-nav-link span {
     flex: 1;
-    max-width: none;
-    overflow: visible;
+    min-width: 0;
+    overflow: hidden;
     text-align: left;
-    text-overflow: clip;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .mobile-nav-more-panel .mobile-nav-link.is-active {
-    border-color: var(--color-gold, #d5a52e);
+    border-color: var(--color-gold, #c99722);
     background: var(--color-gold-soft, #fbf4e3);
     color: var(--text-heading, #102c50);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 560px) {
+  .mobile-nav-more-panel {
+    grid-template-columns: 1fr;
   }
 }

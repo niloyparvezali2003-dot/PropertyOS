@@ -643,7 +643,7 @@ export function MetersPage({ ownerUid }: MetersPageProps) {
 
             {isLoading ? (
                 <div className="properties-state" role="status">
-                    <LoaderCircle size={22} aria-hidden="true" />
+                    <LoaderCircle size={22} className="auth-spinner" aria-hidden="true" />
                     <p>Loading meters...</p>
                 </div>
             ) : filteredMeters.length === 0 ? (
@@ -776,32 +776,38 @@ export function MetersPage({ ownerUid }: MetersPageProps) {
                                     )}
 
                                     {meter.status === 'assigned' && current && (
-                                        <>
+                                        <div className="meter-card-actions">
                                             <button
                                                 className="button button-secondary meter-action"
                                                 type="button"
                                                 onClick={() => openCorrectRoomDialog(meter, current)}
+                                                aria-label={`Correct room for ${meter.meterCode}`}
+                                                title="Correct assigned room"
                                             >
                                                 <ArrowLeftRight size={15} aria-hidden="true" />
-                                                
+                                                Move
                                             </button>
                                             <button
                                                 className="button button-secondary meter-action text-danger"
                                                 type="button"
                                                 onClick={() => openCancelMeterDialog(meter, current)}
+                                                aria-label={`Cancel ${meter.meterCode}`}
+                                                title="Cancel mistaken meter"
                                             >
                                                 <AlertTriangle size={15} aria-hidden="true" />
-                                                
+                                                Cancel
                                             </button>
                                             <button
                                                 className="button button-secondary meter-action"
                                                 type="button"
                                                 onClick={() => openReplaceDialog(meter)}
+                                                aria-label={`Replace ${meter.meterCode}`}
+                                                title="Replace physical meter"
                                             >
                                                 <RefreshCw size={15} aria-hidden="true" />
-                                                
+                                                Replace
                                             </button>
-                                        </>
+                                        </div>
                                     )}
                                 </div>
                             </article>

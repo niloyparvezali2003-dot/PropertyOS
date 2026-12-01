@@ -1828,7 +1828,7 @@ export function LedgersPage({
       <header className="ledger-page-heading">
         <div>
           <p className="ledger-eyebrow">
-            FINANCE · STATEMENTS
+            Finance · Statements
           </p>
           <h1>Ledgers</h1>
           <p className="ledger-subtitle">
@@ -1837,35 +1837,37 @@ export function LedgersPage({
           </p>
         </div>
 
-        <button
-          className="ledger-refresh-button"
-          type="button"
-          onClick={() => {
-            if (!data || !selectedEntity) return
-            void downloadLedgerStatementPdf(ownerUid, scope, selectedEntity, allEntries, data).catch((downloadError: unknown) => {
-              setError(downloadError instanceof Error ? downloadError.message : 'The PDF statement could not be created.')
-            })
-          }}
-          disabled={isLoading || !data || !selectedEntity}
-        >
-          <Download size={17} />
-          <span>Download PDF</span>
-        </button>
+        <div className="ledger-heading-actions">
+          <button
+            className="button button-primary ledger-pdf-button"
+            type="button"
+            onClick={() => {
+              if (!data || !selectedEntity) return
+              void downloadLedgerStatementPdf(ownerUid, scope, selectedEntity, allEntries, data).catch((downloadError: unknown) => {
+                setError(downloadError instanceof Error ? downloadError.message : 'The PDF statement could not be created.')
+              })
+            }}
+            disabled={isLoading || !data || !selectedEntity}
+          >
+            <Download size={16} />
+            <span>Download PDF</span>
+          </button>
 
-        <button
-          className="ledger-refresh-button"
-          type="button"
-          onClick={() => void loadData(true)}
-          disabled={isLoading || refreshing}
-        >
-          {refreshing
-            ? <LoaderCircle size={17} className="ledger-spin" />
-            : <RefreshCw size={17} />
-          }
-          <span>
-            {refreshing ? 'Refreshing' : 'Refresh'}
-          </span>
-        </button>
+          <button
+            className="ledger-refresh-button"
+            type="button"
+            onClick={() => void loadData(true)}
+            disabled={isLoading || refreshing}
+          >
+            {refreshing
+              ? <LoaderCircle size={16} className="ledger-spin" />
+              : <RefreshCw size={16} />
+            }
+            <span>
+              {refreshing ? 'Refreshing' : 'Refresh'}
+            </span>
+          </button>
+        </div>
       </header>
 
       <div

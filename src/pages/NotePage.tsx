@@ -282,7 +282,7 @@ export function NotePage({ ownerUid }: NotePageProps) {
           <div className="note-retention-note"><Clock3 size={15} /><span>Completed items are automatically removed 30 days after you mark them done.</span></div>
         </aside>
 
-        <main className="note-detail-panel">
+        <section className="note-detail-panel" aria-label="Note details">
           {!activeNote ? (
             <div className="note-detail-empty"><span className="note-detail-empty-icon"><StickyNote size={28} /></span><h2>Start with a note</h2><p>Create a note to keep a numbered list of tasks and reminders.</p><button className="note-primary-button" type="button" onClick={() => void handleCreateNote()} disabled={isSaving}><Plus size={17} /> Create your first note</button></div>
           ) : (
@@ -348,7 +348,7 @@ export function NotePage({ ownerUid }: NotePageProps) {
               <p className="note-retention-footnote"><Clock3 size={14} /> Each completed item has its own 30-day expiry. Unchecking it restores the item and cancels its deletion date.</p>
             </>
           )}
-        </main>
+        </section>
       </div>
       <p className="note-page-footnote">On Firebase Spark, expired items are deleted when Note is opened and during active use. If PropertyOS stays closed, cleanup runs the next time the app is opened.</p>
     </section>

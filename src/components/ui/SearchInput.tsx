@@ -9,7 +9,7 @@ type SearchInputProps = {
 export function SearchInput({
   value,
   onChange,
-  placeholder = 'Search...',
+  placeholder = 'Search',
 }: SearchInputProps) {
   return (
     <label className="search-input">

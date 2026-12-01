@@ -357,7 +357,7 @@ export function RoomsPage({
 
             {isLoading ? (
                 <div className="properties-state" role="status">
-                    <LoaderCircle size={22} aria-hidden="true" />
+                    <LoaderCircle size={22} className="auth-spinner" aria-hidden="true" />
                     <p>Loading rooms...</p>
                 </div>
             ) : activeProperties.length === 0 ? (

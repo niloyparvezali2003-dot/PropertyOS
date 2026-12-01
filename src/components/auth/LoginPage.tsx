@@ -56,7 +56,7 @@ export function LoginPage({ isInvitation = false }: LoginPageProps) {
           </span>
           <div>
             <strong>T&N House's</strong>
-            <span>PROPERTYOS MANAGEMENT</span>
+            <span>PropertyOS management</span>
           </div>
         </div>
 

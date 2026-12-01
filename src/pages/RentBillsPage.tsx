@@ -34,6 +34,7 @@ import {
   getRentBillErrorMessage,
   listRentBills,
   listRoomRentRates,
+  previewRentBillsForMonth,
   type RentBillGenerationResult,
   type RentBillRecord,
   type RoomRentRateRecord,
@@ -351,6 +352,43 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
       bills.flatMap((bill) => bill.rateBreakdown.map((snapshot) => snapshot.rateId)),
     ),
     [bills],
+  )
+
+  const generationPreview = useMemo(
+    () => billingMonth
+      ? previewRentBillsForMonth(
+        billingMonth,
+        tenantAssignments,
+        rates,
+        bills,
+      )
+      : { billingMonth: '', items: [] },
+    [billingMonth, tenantAssignments, rates, bills],
+  )
+
+  const pendingRentPreviews = useMemo(
+    () => generationPreview.items.filter((item) =>
+      !item.alreadyExists && !item.errorMessage,
+    ),
+    [generationPreview],
+  )
+
+  const legacyIssuedRentBills = useMemo(
+    () => bills
+      .filter((bill) => bill.billingMonth === billingMonth)
+      .map((bill) => {
+        const latestRateSnapshot = [...bill.rateBreakdown].sort(
+          (a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom),
+        ).at(-1)
+        return {
+          bill,
+          fullMonthlyReferenceMinor: latestRateSnapshot?.monthlyRentMinor ?? bill.totalMinor,
+        }
+      })
+      .filter(({ bill, fullMonthlyReferenceMinor }) =>
+        bill.totalMinor !== fullMonthlyReferenceMinor,
+      ),
+    [bills, billingMonth],
   )
 
   const ratePreview = useMemo(() => {
@@ -1041,7 +1079,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
             <div className="panel-heading">
               <div>
                 <h2>Generate monthly bills</h2>
-                <p>One prorated bill per eligible tenant assignment. The page defaults to the previous month.</p>
+                <p>One full monthly rent bill for each tenant assignment that overlaps the selected month. The page defaults to the previous month.</p>
               </div>
               <span className="rent-panel-icon">
                 <CalendarDays size={19} aria-hidden="true" />
@@ -1063,8 +1101,61 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
             </label>
 
             <p className="rent-help-text">
-              Existing issued bills are kept as-is. Each assignment can have one bill per month, including separate tenants who occupied the same room at different times.
+              Monthly billing rule: if a tenant occupies the room for even one day in the selected month, the full monthly rent is due. The month may have 28, 29, 30, or 31 days; the number of days does not change the rent. Existing issued bills are kept as-is.
             </p>
+
+            {!isLoading && pendingRentPreviews.length > 0 && (
+              <section className="rent-monthly-charge-preview" role="status" aria-live="polite">
+                <div className="rent-monthly-charge-preview-heading">
+                  <strong>Full monthly rent preview</strong>
+                  <span>{pendingRentPreviews.length} bill{pendingRentPreviews.length === 1 ? '' : 's'}</span>
+                </div>
+                <p>
+                  Every listed tenant overlaps {formatBillingMonth(billingMonth)} and will be charged the full monthly rate, even when the occupancy period is only one day.
+                </p>
+                <div className="rent-monthly-charge-preview-list">
+                  {pendingRentPreviews.slice(0, 8).map((item) => (
+                    <div className="rent-monthly-charge-preview-row" key={item.assignmentId}>
+                      <div>
+                        <strong>{item.tenantName}</strong>
+                        <span>{item.tenantCode} · Room {item.roomNumber} · {formatDate(item.occupancyStartDate)} – {formatDate(item.occupancyEndDate)}</span>
+                        <small>{item.chargedDays} day{item.chargedDays === 1 ? '' : 's'} occupied · full monthly rate</small>
+                      </div>
+                      <strong>{formatTaka(item.totalMinor)}</strong>
+                    </div>
+                  ))}
+                </div>
+                {pendingRentPreviews.length > 8 && (
+                  <small className="rent-monthly-charge-preview-more">And {pendingRentPreviews.length - 8} more monthly bill(s).</small>
+                )}
+              </section>
+            )}
+
+            {!isLoading && legacyIssuedRentBills.length > 0 && (
+              <section className="rent-legacy-bill-alert" role="status" aria-live="polite">
+                <strong>Previously issued bills need review</strong>
+                <p>
+                  These saved bills differ from the full monthly rate because they were issued under the previous calculation. PropertyOS keeps issued financial records unchanged, and running bill generation again will not replace them.
+                </p>
+                <div className="rent-legacy-bill-list">
+                  {legacyIssuedRentBills.slice(0, 8).map(({ bill, fullMonthlyReferenceMinor }) => (
+                    <div key={bill.id}>
+                      <span><b>{bill.tenantName}</b> · Room {bill.roomNumber}</span>
+                      <small>Saved: {formatTaka(bill.totalMinor)} · Full monthly rate reference: {formatTaka(fullMonthlyReferenceMinor)}</small>
+                    </div>
+                  ))}
+                </div>
+                {legacyIssuedRentBills.length > 8 && (
+                  <small className="rent-legacy-bill-more">And {legacyIssuedRentBills.length - 8} more previously issued bill(s).</small>
+                )}
+              </section>
+            )}
+
+            {generationPreview.items.some((item) => !item.alreadyExists && item.errorMessage) && (
+              <p className="rent-preview-error-note" role="status">
+                Some assignments need attention because a valid rent calculation could not be prepared. Their errors will be shown in the generation report.
+              </p>
+            )}
 
             <button
               className="button button-primary rent-full-button"
@@ -1119,7 +1210,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
                 <h2>Rent rate history</h2>
                 <p>One latest rate per room is shown here. Every rent change remains recorded in that room's ledger.</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, flex: '0 0 auto', flexWrap: 'wrap' }}>
+              <div className="rent-rates-heading-actions">
                 <button
                   className="button button-secondary rent-rate-pdf-button"
                   type="button"
@@ -1429,7 +1520,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
                     <span><small>Room</small><strong>{bill.roomCode} · {bill.roomNumber}</strong></span>
                     <span><small>Property</small><strong>{bill.propertyCode}</strong></span>
                     <span><small>Occupancy</small><strong>{formatDate(bill.occupancyStartDate)} – {formatDate(bill.occupancyEndDate)}</strong></span>
-                    <span><small>Chargeable days</small><strong>{bill.chargedDays} / {bill.daysInMonth}</strong></span>
+                    <span><small>Days occupied (reference)</small><strong>{bill.chargedDays}</strong></span>
                   </div>
 
                   <details className="rent-bill-breakdown">
@@ -1440,7 +1531,8 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
                           <div>
                             <strong>{formatTaka(part.monthlyRentMinor)} per month</strong>
                             <span>Rate effective {formatDate(part.effectiveFrom)}</span>
-                            <span>{formatDate(part.segmentStartDate)} – {formatDate(part.segmentEndDate)} · {part.chargedDays} day(s)</span>
+                            <span>Occupancy: {formatDate(part.segmentStartDate)} – {formatDate(part.segmentEndDate)} · {part.chargedDays} day(s)</span>
+                            <span>{part.amountMinor === part.monthlyRentMinor ? 'Full monthly rate applied' : 'Saved amount from previously issued bill'}</span>
                           </div>
                           <strong>{formatTaka(part.amountMinor)}</strong>
                         </div>
@@ -1655,7 +1747,9 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
               <button
                 className="icon-button"
                 type="button"
-                onClick={() => setIsGenerationConfirmOpen(false)}
+                onClick={() => {
+                  setIsGenerationConfirmOpen(false)
+                }}
                 disabled={isGenerating}
                 aria-label="Close confirmation"
               >
@@ -1664,14 +1758,16 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
             </div>
 
             <p className="rent-confirm-copy">
-              PropertyOS will calculate bills from each assignment that overlaps this month and the rent rates effective during the occupied dates. Existing bills will not be overwritten, and a repeat run will not create duplicates.
+              Each assignment that overlaps {formatBillingMonth(billingMonth)} will receive one full monthly rent charge. Occupancy days and the number of days in the calendar month do not reduce the rent. The latest rent rate effective during that assignment's occupancy in the selected month will be used. Existing issued bills will not be overwritten, and a repeat run will not create duplicates.
             </p>
 
             <div className="property-form-actions">
               <button
                 className="button button-secondary"
                 type="button"
-                onClick={() => setIsGenerationConfirmOpen(false)}
+                onClick={() => {
+                  setIsGenerationConfirmOpen(false)
+                }}
                 disabled={isGenerating}
               >
                 Cancel
