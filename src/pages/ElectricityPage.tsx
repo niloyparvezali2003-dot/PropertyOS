@@ -29,6 +29,7 @@ import { listProperties, type PropertyRecord } from '../services/firebase/proper
 import { listTenantAssignments, type TenantAssignmentRecord } from '../services/firebase/tenantAssignments'
 import {
   createElectricityBillFromReading,
+  getElectricityBillingMonthTenantCandidates,
   resolveElectricityBillTenantAssignment,
   createElectricityRate,
   getElectricityErrorMessage,
@@ -47,11 +48,17 @@ import './electricity.css'
 
 type ElectricityPageProps = { ownerUid: string }
 type RateFormState = { roomId: string; effectiveFrom: string; pricePerUnit: string; notes: string }
-type ReadingFormState = { meterAssignmentId: string; readingDate: string; currentReading: string; notes: string }
+type ReadingFormState = { meterAssignmentId: string; billingMonth: string; readingDate: string; currentReading: string; notes: string }
 
 function todayIso(): string {
   const date = new Date()
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function previousMonthIso(): string {
+  const today = new Date()
+  const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+  return `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`
 }
 
 function emptyRateForm(roomId = ''): RateFormState {
@@ -59,7 +66,7 @@ function emptyRateForm(roomId = ''): RateFormState {
 }
 
 function emptyReadingForm(): ReadingFormState {
-  return { meterAssignmentId: '', readingDate: todayIso(), currentReading: '', notes: '' }
+  return { meterAssignmentId: '', billingMonth: previousMonthIso(), readingDate: todayIso(), currentReading: '', notes: '' }
 }
 
 function takaToPoisha(value: string): number | null {
@@ -135,7 +142,7 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
   const [billSearch, setBillSearch] = useState('')
   // The reading coverage card has its own month selector so its progress
   // remains month-specific even when the issued-bills list is showing all history.
-  const [readingCoverageMonth, setReadingCoverageMonth] = useState(() => todayIso().slice(0, 7))
+  const [readingCoverageMonth, setReadingCoverageMonth] = useState(previousMonthIso)
   // Default the issued-bills view to the current billing month; historical months remain selectable.
   const [monthFilter, setMonthFilter] = useState(() => todayIso().slice(0, 7))
   const [isDownloadingReport, setIsDownloadingReport] = useState(false)
@@ -258,18 +265,22 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
   )
   const visibleRates = rates
   const billDisplayLabel = useCallback((bill: ElectricityBillRecord) => {
-    // Use the room's CURRENT tenant assignment for display only. The issued bill
-    // keeps its original meter, room, property, reading, rate, and amount snapshots.
     const room = roomById.get(bill.roomId)
-    const tenantAssignment = currentTenantByRoomId.get(bill.roomId)
+    const tenantAssignment = resolveElectricityBillTenantAssignment(bill, tenantAssignments)
+    const billingMonthCandidates = getElectricityBillingMonthTenantCandidates(
+      bill.roomId,
+      bill.billingMonth,
+      tenantAssignments,
+    )
     const property = propertyById.get(bill.propertyId)
       ?? (room ? propertyById.get(room.propertyId) : undefined)
-    const tenantName = tenantAssignment?.tenantName?.trim() || 'No current tenant'
-    const roomNumber = room?.roomNumber || tenantAssignment?.roomNumber || bill.roomCode
+    const tenantName = tenantAssignment?.tenantName?.trim() ||
+      (billingMonthCandidates.length > 1 ? 'Multiple tenants in billing month' : bill.tenantName?.trim() || 'No tenant for billing month')
+    const roomNumber = tenantAssignment?.roomNumber || bill.tenantRoomNumber?.trim() || room?.roomNumber || bill.roomCode
     const propertyName = property?.name || tenantAssignment?.propertyCode || bill.propertyCode
 
     return `${tenantName} - Room ${roomNumber} - ${propertyName}`
-  }, [roomById, currentTenantByRoomId, propertyById])
+  }, [roomById, tenantAssignments, propertyById])
   const months = useMemo(() => {
     // Include both bill and reading months, plus the current month even when it
     // has no bills yet. This makes the page open on a clean current-month view.
@@ -353,13 +364,19 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
         billingMonth: monthFilter,
         rows: reportBills.map((bill) => {
           const tenantAssignment = resolveElectricityBillTenantAssignment(bill, tenantAssignments)
+          const billingMonthCandidates = getElectricityBillingMonthTenantCandidates(
+            bill.roomId,
+            bill.billingMonth,
+            tenantAssignments,
+          )
           const room = roomById.get(bill.roomId)
           const property = propertyById.get(bill.propertyId)
             ?? (room ? propertyById.get(room.propertyId) : undefined)
 
           return {
-            tenantName: bill.tenantName?.trim() || tenantAssignment?.tenantName || 'Unassigned',
-            roomNumber: bill.tenantRoomNumber || room?.roomNumber || tenantAssignment?.roomNumber || bill.roomCode,
+            tenantName: tenantAssignment?.tenantName ||
+              (billingMonthCandidates.length > 1 ? 'Multiple tenant assignments' : bill.tenantName?.trim() || 'Unassigned'),
+            roomNumber: tenantAssignment?.roomNumber || bill.tenantRoomNumber || room?.roomNumber || bill.roomCode,
             propertyName: property?.name || bill.propertyCode,
             amountMinor: bill.amountMinor,
             // These values belong to the meter assignment used when this bill was issued.
@@ -424,12 +441,13 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
   }
 
   function handleRecordMissingMeter(assignmentId: string) {
-    const selectedMonthEnd = getMonthEndDate(readingCoverageMonth)
-    const readingDate = selectedMonthEnd > todayIso() ? todayIso() : selectedMonthEnd
-
+    // The meter may be read after the billed month has ended. Keep the actual
+    // read date as today; billingMonth remains the historical period selected
+    // in the coverage panel and determines the responsible tenant.
     setReadingForm({
       meterAssignmentId: assignmentId,
-      readingDate,
+      billingMonth: readingCoverageMonth,
+      readingDate: todayIso(),
       currentReading: '',
       notes: '',
     })
@@ -452,6 +470,7 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
     const currentReading = readingForm.currentReading.trim() === '' ? Number.NaN : Number(readingForm.currentReading)
     const parsed = electricityReadingFormSchema.safeParse({
       meterAssignmentId: readingForm.meterAssignmentId,
+      billingMonth: readingForm.billingMonth,
       readingDate: readingForm.readingDate,
       currentReading,
       notes: readingForm.notes,
@@ -468,16 +487,16 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
     try {
       const billId = await createElectricityBillFromReading(ownerUid, parsed.data)
       const room = selectedAssignment ? roomById.get(selectedAssignment.roomId) : undefined
-      const billLabel = `${selectedAssignment?.meterCode ?? 'Meter'} · ${selectedAssignment?.roomCode ?? 'Room'} · ${formatMonth(parsed.data.readingDate.slice(0, 7))}`
+      const billLabel = `${selectedAssignment?.meterCode ?? 'Meter'} · ${selectedAssignment?.roomCode ?? 'Room'} · ${formatMonth(parsed.data.billingMonth)}`
       await recordAuditEvent(ownerUid, {
         action: 'bill_issued',
         entityType: 'electricity_bill',
         entityId: billId,
         entityLabel: billLabel,
-        summary: `Issued an electricity bill for ${selectedAssignment?.roomCode ?? 'the selected room'}${room?.roomNumber ? ` / Room ${room.roomNumber}` : ''}, reading date ${parsed.data.readingDate}.`,
+        summary: `Issued an electricity bill for ${selectedAssignment?.roomCode ?? 'the selected room'}${room?.roomNumber ? ` / Room ${room.roomNumber}` : ''}, billing month ${parsed.data.billingMonth}, reading date ${parsed.data.readingDate}.`,
       })
-      setPageSuccess(`Reading saved and electricity bill issued for ${formatMonth(parsed.data.readingDate.slice(0, 7))}. Reference: ${billId}`)
-      if (monthFilter !== 'all') setMonthFilter(parsed.data.readingDate.slice(0, 7))
+      setPageSuccess(`Reading saved and electricity bill issued for ${formatMonth(parsed.data.billingMonth)}. Reading date: ${formatDate(parsed.data.readingDate)}. Reference: ${billId}`)
+      if (monthFilter !== 'all') setMonthFilter(parsed.data.billingMonth)
       setReadingForm(emptyReadingForm())
       setIsReadingFormOpen(false)
       await loadData()
@@ -488,14 +507,39 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
     }
   }
 
-  const readAssignmentLabel = (assignment: MeterAssignmentRecord) => {
+  const readAssignmentLabel = (assignment: MeterAssignmentRecord, billingMonth: string, readingDate: string) => {
     const room = roomById.get(assignment.roomId)
     const property = propertyById.get(assignment.propertyId)
       ?? (room ? propertyById.get(room.propertyId) : undefined)
-    const tenantAssignment = currentTenantByRoomId.get(assignment.roomId)
+    const [year, month] = billingMonth.split('-').map(Number)
+    const monthStart = `${billingMonth}-01`
+    const monthEnd = /^\d{4}-(0[1-9]|1[0-2])$/.test(billingMonth)
+      ? `${billingMonth}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`
+      : monthStart
+    const matchingAssignments = tenantAssignments.filter((tenantAssignment) =>
+      tenantAssignment.roomId === assignment.roomId &&
+      tenantAssignment.moveInDate <= monthEnd &&
+      (tenantAssignment.moveOutDate === null || tenantAssignment.moveOutDate >= monthStart),
+    )
+    const fullMonthAssignments = matchingAssignments.filter((tenantAssignment) =>
+      tenantAssignment.moveInDate <= monthStart &&
+      (tenantAssignment.moveOutDate === null || tenantAssignment.moveOutDate >= monthEnd),
+    )
+    const readingDateAssignments = matchingAssignments.filter((tenantAssignment) =>
+      tenantAssignment.moveInDate <= readingDate &&
+      (tenantAssignment.moveOutDate === null || tenantAssignment.moveOutDate >= readingDate),
+    )
+    const tenantAssignment = matchingAssignments.length === 1
+      ? matchingAssignments[0]
+      : fullMonthAssignments.length === 1
+        ? fullMonthAssignments[0]
+        : readingDateAssignments.length === 1
+          ? readingDateAssignments[0]
+          : null
 
-    const tenantName = tenantAssignment?.tenantName?.trim() || 'No current tenant'
-    const roomNumber = room?.roomNumber || tenantAssignment?.roomNumber || assignment.roomCode
+    const tenantName = tenantAssignment?.tenantName?.trim() ||
+      (matchingAssignments.length > 1 ? 'Multiple tenants in billing month — separate readings needed' : 'No tenant in billing month')
+    const roomNumber = tenantAssignment?.roomNumber || room?.roomNumber || assignment.roomCode
     const propertyName = property?.name || assignment.propertyCode
 
     return `${tenantName} - Room ${roomNumber} - ${propertyName}`
@@ -614,10 +658,11 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
               </details>
             )}
 
-            <div className="electricity-info-note electricity-reading-note">Readings must be entered in date order and each new reading must be higher than the previous one. Every saved reading creates its own bill.</div>
+            <div className="electricity-info-note electricity-reading-note">Choose the month the electricity should be billed to separately from the actual reading date. This lets you enter a reading later without moving its charge into the wrong month's collection. The tenant is determined from occupancy during the billing month. If more than one tenant stayed in the room that month, enter a separate reading for each stay using a reading date inside that tenant's occupancy dates.</div>
             {currentAssignments.length === 0 ? <div className="electricity-empty-inline"><Gauge size={24} /><strong>No current meter assignments</strong><p>Assign an available meter to a room in the Meters module before recording readings.</p></div> : <form ref={readingFormRef} className="electricity-quick-form electricity-reading-form" onSubmit={handleReadingSubmit}>
-              <div className="electricity-field electricity-reading-assignment"><label htmlFor="electricity-assignment">Current meter assignment <span>*</span></label><select id="electricity-assignment" value={readingForm.meterAssignmentId} onChange={(event) => setReadingForm((current) => ({ ...current, meterAssignmentId: event.target.value }))} required><option value="">Select tenant, room and property</option>{currentAssignments.map((assignment) => <option value={assignment.id} key={assignment.id}>{readAssignmentLabel(assignment)}</option>)}</select></div>
-              <div className="electricity-field electricity-reading-date"><label htmlFor="electricity-reading-date">Reading date <span>*</span></label><input id="electricity-reading-date" type="date" value={readingForm.readingDate} onChange={(event) => setReadingForm((current) => ({ ...current, readingDate: event.target.value }))} required /></div>
+              <div className="electricity-field electricity-reading-assignment"><label htmlFor="electricity-assignment">Meter / tenant for billing month <span>*</span></label><select id="electricity-assignment" value={readingForm.meterAssignmentId} onChange={(event) => setReadingForm((current) => ({ ...current, meterAssignmentId: event.target.value }))} required><option value="">Select tenant, room and property</option>{currentAssignments.map((assignment) => <option value={assignment.id} key={assignment.id}>{readAssignmentLabel(assignment, readingForm.billingMonth, readingForm.readingDate)}</option>)}</select></div>
+              <div className="electricity-field electricity-reading-month"><label htmlFor="electricity-billing-month">Billing month <span>*</span></label><input id="electricity-billing-month" type="month" value={readingForm.billingMonth} onChange={(event) => setReadingForm((current) => ({ ...current, billingMonth: event.target.value }))} required /></div>
+              <div className="electricity-field electricity-reading-date"><label htmlFor="electricity-reading-date">Actual reading date <span>*</span></label><input id="electricity-reading-date" type="date" value={readingForm.readingDate} onChange={(event) => setReadingForm((current) => ({ ...current, readingDate: event.target.value }))} required /></div>
               <div className="electricity-field electricity-reading-current"><label htmlFor="electricity-current-reading">Current meter reading <span>*</span></label><input id="electricity-current-reading" type="number" inputMode="decimal" min={selectedPreviousReading + 0.000001} max="1000000000" step="any" placeholder="e.g. 1250.5" value={readingForm.currentReading} onChange={(event) => setReadingForm((current) => ({ ...current, currentReading: event.target.value }))} required /></div>
               <div className="electricity-preview-grid electricity-reading-preview"><span><small>Previous reading</small><strong>{selectedAssignment ? formatReading(selectedPreviousReading) : '—'}</strong></span><span><small>Applicable rate</small><strong>{selectedRate ? `${formatTaka(selectedRate.pricePerUnitMinor)} / unit${selectedRate.roomId === null ? ' · shared fallback' : ''}` : 'No rate configured for this room'}</strong></span></div>
               <div className="electricity-field electricity-reading-notes"><label htmlFor="electricity-reading-notes">Notes <small>(optional)</small></label><textarea id="electricity-reading-notes" rows={2} maxLength={1000} placeholder="Reading or billing notes" value={readingForm.notes} onChange={(event) => setReadingForm((current) => ({ ...current, notes: event.target.value }))} /></div>
@@ -676,7 +721,7 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
 
       {isRateFormOpen && <div className="electricity-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSavingRate) setIsRateFormOpen(false) }}><section className="electricity-dialog" role="dialog" aria-modal="true" aria-labelledby="electricity-rate-title"><div className="electricity-dialog-heading"><div><h2 id="electricity-rate-title">Set electricity rate</h2><p>Add an immutable per-unit rate record.</p></div><button className="electricity-icon-button" type="button" aria-label="Close rate form" onClick={() => setIsRateFormOpen(false)} disabled={isSavingRate}><X size={19} /></button></div><form onSubmit={handleRateSubmit}><div className="electricity-field"><label htmlFor="electricity-rate-room">Room <span>*</span></label><select id="electricity-rate-room" value={rateForm.roomId} onChange={(event) => setRateForm((current) => ({ ...current, roomId: event.target.value }))} required><option value="">Select room</option>{selectableRooms.map((room) => { const tenantName = currentTenantByRoomId.get(room.id)?.tenantName?.trim() || 'No current tenant'; const propertyName = propertyById.get(room.propertyId)?.name || room.propertyCode; return <option key={room.id} value={room.id}>{tenantName} - Room {room.roomNumber} - {propertyName}</option> })}</select><small>This rate applies only to the selected room and remains active until a newer rate is set for that room.</small></div><div className="electricity-field"><label htmlFor="electricity-rate-date">Effective from <span>*</span></label><input id="electricity-rate-date" type="date" value={rateForm.effectiveFrom} onChange={(event) => setRateForm((current) => ({ ...current, effectiveFrom: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-rate-value">Rate per unit (৳) <span>*</span></label><input id="electricity-rate-value" type="number" min="0.01" max="100000" step="0.01" placeholder="e.g. 12.50" value={rateForm.pricePerUnit} onChange={(event) => setRateForm((current) => ({ ...current, pricePerUnit: event.target.value }))} required /><small>Values are stored in integer poisha for accurate calculations.</small></div><div className="electricity-field"><label htmlFor="electricity-rate-notes">Notes <small>(optional)</small></label><textarea id="electricity-rate-notes" rows={3} maxLength={1000} placeholder="Tariff details or source" value={rateForm.notes} onChange={(event) => setRateForm((current) => ({ ...current, notes: event.target.value }))} /></div>{rateFormError && <p className="electricity-form-error" role="alert">{rateFormError}</p>}<div className="electricity-dialog-actions"><button className="button button-secondary" type="button" onClick={() => setIsRateFormOpen(false)} disabled={isSavingRate}>Cancel</button><button className="button button-primary" type="submit" disabled={isSavingRate}>{isSavingRate ? <LoaderCircle className="electricity-spin" size={17} /> : <Plus size={17} />}{isSavingRate ? 'Saving…' : 'Save rate'}</button></div></form></section></div>}
 
-      {isReadingFormOpen && <div className="electricity-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSavingReading) setIsReadingFormOpen(false) }}><section className="electricity-dialog" role="dialog" aria-modal="true" aria-labelledby="electricity-reading-title"><div className="electricity-dialog-heading"><div><h2 id="electricity-reading-title">Record meter reading</h2><p>A bill is issued atomically with the saved reading.</p></div><button className="electricity-icon-button" type="button" aria-label="Close reading form" onClick={() => setIsReadingFormOpen(false)} disabled={isSavingReading}><X size={19} /></button></div><form onSubmit={handleReadingSubmit}><div className="electricity-field"><label htmlFor="electricity-modal-assignment">Meter assignment <span>*</span></label><select id="electricity-modal-assignment" value={readingForm.meterAssignmentId} onChange={(event) => setReadingForm((current) => ({ ...current, meterAssignmentId: event.target.value }))} required><option value="">Select tenant, room and property</option>{currentAssignments.map((assignment) => <option value={assignment.id} key={assignment.id}>{readAssignmentLabel(assignment)}</option>)}</select></div><div className="electricity-field"><label htmlFor="electricity-modal-date">Reading date <span>*</span></label><input id="electricity-modal-date" type="date" value={readingForm.readingDate} onChange={(event) => setReadingForm((current) => ({ ...current, readingDate: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-modal-value">Current reading <span>*</span></label><input id="electricity-modal-value" type="number" inputMode="decimal" min={selectedPreviousReading + 0.000001} step="any" value={readingForm.currentReading} onChange={(event) => setReadingForm((current) => ({ ...current, currentReading: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-modal-notes">Notes <small>(optional)</small></label><textarea id="electricity-modal-notes" rows={2} maxLength={1000} value={readingForm.notes} onChange={(event) => setReadingForm((current) => ({ ...current, notes: event.target.value }))} /></div>{readingFormError && <p className="electricity-form-error" role="alert">{readingFormError}</p>}<div className="electricity-dialog-actions"><button className="button button-secondary" type="button" onClick={() => setIsReadingFormOpen(false)} disabled={isSavingReading}>Cancel</button><button className="button button-primary" type="submit" disabled={isSavingReading || currentAssignments.length === 0}>{isSavingReading ? <LoaderCircle className="electricity-spin" size={17} /> : <FileText size={17} />}{isSavingReading ? 'Saving…' : 'Save reading & bill'}</button></div></form></section></div>}
+      {isReadingFormOpen && <div className="electricity-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSavingReading) setIsReadingFormOpen(false) }}><section className="electricity-dialog" role="dialog" aria-modal="true" aria-labelledby="electricity-reading-title"><div className="electricity-dialog-heading"><div><h2 id="electricity-reading-title">Record meter reading</h2><p>The billing month and actual reading date can be different.</p></div><button className="electricity-icon-button" type="button" aria-label="Close reading form" onClick={() => setIsReadingFormOpen(false)} disabled={isSavingReading}><X size={19} /></button></div><form onSubmit={handleReadingSubmit}><div className="electricity-field"><label htmlFor="electricity-modal-assignment">Meter / tenant for billing month <span>*</span></label><select id="electricity-modal-assignment" value={readingForm.meterAssignmentId} onChange={(event) => setReadingForm((current) => ({ ...current, meterAssignmentId: event.target.value }))} required><option value="">Select tenant, room and property</option>{currentAssignments.map((assignment) => <option value={assignment.id} key={assignment.id}>{readAssignmentLabel(assignment, readingForm.billingMonth, readingForm.readingDate)}</option>)}</select></div><div className="electricity-field"><label htmlFor="electricity-modal-month">Billing month <span>*</span></label><input id="electricity-modal-month" type="month" value={readingForm.billingMonth} onChange={(event) => setReadingForm((current) => ({ ...current, billingMonth: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-modal-date">Actual reading date <span>*</span></label><input id="electricity-modal-date" type="date" value={readingForm.readingDate} onChange={(event) => setReadingForm((current) => ({ ...current, readingDate: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-modal-value">Current reading <span>*</span></label><input id="electricity-modal-value" type="number" inputMode="decimal" min={selectedPreviousReading + 0.000001} step="any" value={readingForm.currentReading} onChange={(event) => setReadingForm((current) => ({ ...current, currentReading: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-modal-notes">Notes <small>(optional)</small></label><textarea id="electricity-modal-notes" rows={2} maxLength={1000} value={readingForm.notes} onChange={(event) => setReadingForm((current) => ({ ...current, notes: event.target.value }))} /></div>{readingFormError && <p className="electricity-form-error" role="alert">{readingFormError}</p>}<div className="electricity-dialog-actions"><button className="button button-secondary" type="button" onClick={() => setIsReadingFormOpen(false)} disabled={isSavingReading}>Cancel</button><button className="button button-primary" type="submit" disabled={isSavingReading || currentAssignments.length === 0}>{isSavingReading ? <LoaderCircle className="electricity-spin" size={17} /> : <FileText size={17} />}{isSavingReading ? 'Saving…' : 'Save reading & bill'}</button></div></form></section></div>}
     </section>
   )
 }

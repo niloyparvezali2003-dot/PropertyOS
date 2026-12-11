@@ -463,12 +463,16 @@
 }
 
 .electricity-reading-form {
-  grid-template-columns: minmax(0, 1.35fr) minmax(150px, 0.8fr) minmax(170px, 0.9fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
   gap: 12px;
 }
 
 .electricity-reading-assignment {
+  grid-column: 1 / -1;
+}
+
+.electricity-reading-month {
   grid-column: 1;
 }
 
@@ -965,6 +969,7 @@
     grid-column: 1 / -1;
   }
 
+  .electricity-reading-month,
   .electricity-reading-date,
   .electricity-reading-current {
     grid-column: auto;
@@ -1052,6 +1057,7 @@
   }
 
   .electricity-reading-assignment,
+  .electricity-reading-month,
   .electricity-reading-date,
   .electricity-reading-current,
   .electricity-reading-preview,

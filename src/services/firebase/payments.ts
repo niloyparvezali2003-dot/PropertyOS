@@ -266,19 +266,22 @@ function generateTransactionId(): string {
   return characters.join('')
 }
 
-function assignmentCoversDate(assignment: UnknownRecord, value: string): boolean {
-  return (
-    typeof assignment.moveInDate === 'string' &&
-    assignment.moveInDate <= value &&
-    (assignment.moveOutDate == null ||
-      (typeof assignment.moveOutDate === 'string' && assignment.moveOutDate >= value))
-  )
+function assignmentOverlapsBillingMonth(assignment: UnknownRecord, billingMonth: unknown): boolean {
+  if (typeof billingMonth !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(billingMonth) ||
+      typeof assignment.moveInDate !== 'string' ||
+      !(assignment.moveOutDate == null || typeof assignment.moveOutDate === 'string')) {
+    return false
+  }
+  const [year, month] = billingMonth.split('-').map(Number)
+  const monthStart = `${billingMonth}-01`
+  const monthEnd = `${billingMonth}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`
+  return assignment.moveInDate <= monthEnd &&
+    (assignment.moveOutDate == null || assignment.moveOutDate >= monthStart)
 }
 
 function assertAssignmentMatches(
   assignment: UnknownRecord,
   allocation: PaymentAllocationFormValues,
-  requireDateCoverage = true,
 ): void {
   if (
     assignment.tenantId !== allocation.tenantId ||
@@ -289,8 +292,7 @@ function assertAssignmentMatches(
     assignment.roomNumber !== allocation.roomNumber ||
     assignment.floorName !== allocation.floorName ||
     assignment.propertyId !== allocation.propertyId ||
-    assignment.propertyCode !== allocation.propertyCode ||
-    (requireDateCoverage && !assignmentCoversDate(assignment, allocation.referenceDate))
+    assignment.propertyCode !== allocation.propertyCode
   ) {
     throw new PaymentAssignmentMismatchError()
   }
@@ -324,7 +326,7 @@ function validateSourceBill(
     // dates: a later move-out or room change must not block collection of an
     // already-issued bill. Verify the saved assignment and bill snapshots
     // still identify the same tenant, room, and property.
-    assertAssignmentMatches(assignment, allocation, false)
+    assertAssignmentMatches(assignment, allocation)
     if (
       bill.assignmentId !== allocation.tenantAssignmentId ||
       bill.tenantId !== allocation.tenantId ||
@@ -340,31 +342,13 @@ function validateSourceBill(
       throw new PaymentBillMismatchError()
     }
   } else {
-    const hasTenantIssueSnapshot = typeof bill.tenantAssignmentId === 'string'
-    if (hasTenantIssueSnapshot) {
-      // New electricity bills are charged to the tenant saved at issue time.
-      // Do not re-check assignment date coverage: the assignment may have ended
-      // since issue, but the immutable bill must remain payable by that tenant.
-      if (
-        bill.tenantAssignmentId !== allocation.tenantAssignmentId ||
-        bill.tenantId !== allocation.tenantId ||
-        bill.tenantCode !== allocation.tenantCode ||
-        bill.tenantName !== allocation.tenantName ||
-        bill.tenantRoomNumber !== allocation.roomNumber ||
-        bill.tenantFloorName !== allocation.floorName
-      ) {
-        throw new PaymentBillMismatchError()
-      }
-      assertAssignmentMatches(assignment, allocation, false)
-    } else {
-      // Legacy electricity bills predate tenant-at-issue snapshots. Prefer the
-      // historical assignment; if none covers the reading date, a single
-      // current tenant in that room may take responsibility for the legacy bill.
-      const isCurrentRoomAssignment =
-        assignment.status === 'current' &&
-        assignment.moveOutDate === null &&
-        assignment.roomId === allocation.roomId
-      assertAssignmentMatches(assignment, allocation, !isCurrentRoomAssignment)
+    // Both new and legacy electricity bills are payable by the tenant whose
+    // assignment overlaps the saved billing month. This intentionally allows
+    // an older bill's stale tenant snapshot to be corrected when the reading
+    // was entered after the previous tenant moved out.
+    assertAssignmentMatches(assignment, allocation)
+    if (!assignmentOverlapsBillingMonth(assignment, bill.billingMonth)) {
+      throw new PaymentBillMismatchError()
     }
 
     if (

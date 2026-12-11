@@ -962,3 +962,31 @@
     text-align: center;
   }
 }
+
+.payment-historical-occupancy-note {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: 8px;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.payment-historical-occupancy-note strong {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.payment-tenant-selector-help {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+}

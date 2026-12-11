@@ -13,7 +13,7 @@ import {
 
 import { getCurrentActorUid, getFirebaseServices } from './client'
 import { listMeterAssignments } from './meters'
-import type { TenantAssignmentRecord } from './tenantAssignments'
+import { listTenantAssignments, type TenantAssignmentRecord } from './tenantAssignments'
 import {
   electricityRateFormSchema,
   electricityReadingFormSchema,
@@ -180,11 +180,6 @@ function tenantAssignmentRef(ownerUid: string, assignmentId: string) {
   return doc(db, 'users', ownerUid, 'tenantAssignments', assignmentId)
 }
 
-function currentTenantByRoomRef(ownerUid: string, roomId: string) {
-  const { db } = getFirebaseServices()
-  return doc(db, 'users', ownerUid, 'currentTenantByRoom', roomId)
-}
-
 function readingStateRef(ownerUid: string, assignmentId: string) {
   const { db } = getFirebaseServices()
   return doc(db, 'users', ownerUid, 'electricityReadingState', assignmentId)
@@ -235,7 +230,7 @@ function validateReading(id: string, raw: unknown): ElectricityReadingRecord {
     typeof raw.roomId === 'string' && typeof raw.roomCode === 'string' &&
     typeof raw.propertyId === 'string' && typeof raw.propertyCode === 'string' &&
     typeof readingMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(readingMonth) &&
-    isDate(raw.readingDate) && raw.readingDate.slice(0, 7) === readingMonth &&
+    isDate(raw.readingDate) &&
     isSafeNonNegativeNumber(raw.previousReading) && isSafeNonNegativeNumber(raw.currentReading) &&
     isSafeNonNegativeNumber(raw.unitsConsumed) && raw.currentReading >= raw.previousReading &&
     Math.abs(raw.unitsConsumed - (raw.currentReading - raw.previousReading)) < 0.000001 &&
@@ -332,54 +327,62 @@ export async function listElectricityBills(ownerUid: string): Promise<Electricit
 }
 
 /**
- * Resolve the tenant responsible for an electricity bill.
- * New bills carry an immutable tenant-assignment snapshot. Legacy bills first
- * use the historical reading-date match, then fall back to a single current
- * tenant in the room when no historical assignment covers that date.
+ * Return the historical tenant assignments that overlap an electricity bill's
+ * billing month. The reading may be entered later (for example, on 1 December
+ * for November usage), so readingDate must not move the charge to December's
+ * occupant.
+ */
+export function getElectricityBillingMonthTenantCandidates(
+  roomId: string,
+  billingMonth: string,
+  assignments: TenantAssignmentRecord[],
+): TenantAssignmentRecord[] {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(billingMonth)) return []
+  const [year, month] = billingMonth.split('-').map(Number)
+  const monthStart = `${billingMonth}-01`
+  const monthEnd = `${billingMonth}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`
+
+  return assignments.filter((assignment) =>
+    assignment.roomId === roomId &&
+    assignment.moveInDate <= monthEnd &&
+    (assignment.moveOutDate === null || assignment.moveOutDate >= monthStart),
+  )
+}
+
+/**
+ * Resolve the tenant responsible for an electricity bill using the occupancy
+ * during its billing month, not the tenant present when the reading is entered.
+ * A unique occupant is safe to resolve. If multiple tenants occupied the
+ * month, prefer one assignment spanning the whole month; otherwise use the
+ * actual reading date to identify the specific tenant segment. Separate
+ * readings are required when a room changes tenants mid-month.
  */
 export function resolveElectricityBillTenantAssignment(
   bill: ElectricityBillRecord,
   assignments: TenantAssignmentRecord[],
 ): TenantAssignmentRecord | null {
-  if (bill.tenantAssignmentId) {
-    return assignments.find((assignment) =>
-      assignment.id === bill.tenantAssignmentId &&
-      (!bill.tenantId || assignment.tenantId === bill.tenantId),
-    ) ?? null
-  }
+  const candidates = getElectricityBillingMonthTenantCandidates(
+    bill.roomId,
+    bill.billingMonth,
+    assignments,
+  )
+  if (candidates.length === 1) return candidates[0] ?? null
+  if (candidates.length === 0) return null
 
-  const candidates = assignments.filter((assignment) =>
-    assignment.roomId === bill.roomId &&
+  const [year, month] = bill.billingMonth.split('-').map(Number)
+  const monthStart = `${bill.billingMonth}-01`
+  const monthEnd = `${bill.billingMonth}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`
+  const fullMonthCandidates = candidates.filter((assignment) =>
+    assignment.moveInDate <= monthStart &&
+    (assignment.moveOutDate === null || assignment.moveOutDate >= monthEnd),
+  )
+  if (fullMonthCandidates.length === 1) return fullMonthCandidates[0] ?? null
+
+  const readingDateCandidates = candidates.filter((assignment) =>
     assignment.moveInDate <= bill.readingDate &&
     (assignment.moveOutDate === null || assignment.moveOutDate >= bill.readingDate),
   )
-
-  if (candidates.length === 1) return candidates[0] ?? null
-
-  if (candidates.length > 1) {
-    const currentCandidates = candidates.filter((assignment) =>
-      assignment.status === 'current' && assignment.moveOutDate === null,
-    )
-    if (currentCandidates.length === 1) return currentCandidates[0] ?? null
-    if (currentCandidates.length > 1) return null
-
-    const latestMoveInDate = candidates.reduce(
-      (latest, assignment) => assignment.moveInDate > latest ? assignment.moveInDate : latest,
-      candidates[0].moveInDate,
-    )
-    const latestCandidates = candidates.filter((assignment) => assignment.moveInDate === latestMoveInDate)
-    return latestCandidates.length === 1 ? latestCandidates[0] ?? null : null
-  }
-
-  // Older electricity bills were not saved with tenant details. When their
-  // reading date predates the recorded move-in date, use a unique current
-  // room assignment rather than leaving the room's current bill unassigned.
-  const currentRoomAssignments = assignments.filter((assignment) =>
-    assignment.roomId === bill.roomId &&
-    assignment.status === 'current' &&
-    assignment.moveOutDate === null,
-  )
-  return currentRoomAssignments.length === 1 ? currentRoomAssignments[0] ?? null : null
+  return readingDateCandidates.length === 1 ? readingDateCandidates[0] ?? null : null
 }
 
 export async function createElectricityRate(ownerUid: string, rawInput: ElectricityRateFormValues): Promise<string> {
@@ -469,7 +472,7 @@ export async function createElectricityBillFromReading(
   rawInput: ElectricityReadingFormValues,
 ): Promise<string> {
   const input = electricityReadingFormSchema.parse(rawInput)
-  const readingMonth = input.readingDate.slice(0, 7)
+  const billingMonth = input.billingMonth
   const assignments = await listMeterAssignments(ownerUid)
   const assignment = assignments.find((item) => item.id === input.meterAssignmentId)
   if (!assignment) throw new ElectricityAssignmentNotFoundError()
@@ -483,6 +486,43 @@ export async function createElectricityBillFromReading(
   if (assignment.status === 'ended' && assignment.endedOn === input.readingDate &&
       assignment.finalReading !== null && input.currentReading !== assignment.finalReading) {
     throw new ElectricityReadingOrderError('The current reading must match the saved final reading for a replaced or ended meter.')
+  }
+
+  // Find the person responsible for the selected billing month. Do not use
+  // currentTenantByRoom: a late-entered reading must remain linked to the
+  // tenant who occupied the room during the billed period.
+  const tenantAssignments = await listTenantAssignments(ownerUid)
+  const tenantCandidates = getElectricityBillingMonthTenantCandidates(
+    assignment.roomId,
+    input.billingMonth,
+    tenantAssignments,
+  )
+  let historicalTenantAssignment: TenantAssignmentRecord | null = null
+  if (tenantCandidates.length === 1) {
+    historicalTenantAssignment = tenantCandidates[0] ?? null
+  } else if (tenantCandidates.length > 1) {
+    const monthStart = `${input.billingMonth}-01`
+    const [year, month] = input.billingMonth.split('-').map(Number)
+    const monthEnd = `${input.billingMonth}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`
+    const fullMonthCandidates = tenantCandidates.filter((candidate) =>
+      candidate.moveInDate <= monthStart &&
+      (candidate.moveOutDate === null || candidate.moveOutDate >= monthEnd),
+    )
+    if (fullMonthCandidates.length === 1) {
+      historicalTenantAssignment = fullMonthCandidates[0] ?? null
+    } else {
+      const readingDateCandidates = tenantCandidates.filter((candidate) =>
+        candidate.moveInDate <= input.readingDate &&
+        (candidate.moveOutDate === null || candidate.moveOutDate >= input.readingDate),
+      )
+      if (readingDateCandidates.length === 1) {
+        historicalTenantAssignment = readingDateCandidates[0] ?? null
+      } else {
+        throw new InvalidElectricityDataError(
+          `More than one tenant occupied this room during ${input.billingMonth}. Record separate meter readings for each tenant's stay, using a reading date within that tenant's occupancy, or correct the occupancy history before issuing a bill.`,
+        )
+      }
+    }
   }
 
   const rates = await listElectricityRates(ownerUid)
@@ -514,13 +554,12 @@ export async function createElectricityBillFromReading(
   const actorUid = getCurrentActorUid()
 
   await runTransaction(db, async (transaction) => {
-    const [assignmentSnapshot, rateSnapshot, savedReading, savedBill, stateSnapshot, currentTenantIndexSnapshot] = await Promise.all([
+    const [assignmentSnapshot, rateSnapshot, savedReading, savedBill, stateSnapshot] = await Promise.all([
       transaction.get(meterAssignmentDocument),
       transaction.get(rateDocument),
       transaction.get(targetReadingRef),
       transaction.get(targetBillRef),
       transaction.get(stateRef),
-      transaction.get(currentTenantByRoomRef(ownerUid, assignment.roomId)),
     ])
 
     if (!assignmentSnapshot.exists()) throw new ElectricityAssignmentNotFoundError()
@@ -545,9 +584,8 @@ export async function createElectricityBillFromReading(
       throw new InvalidElectricityDataError('The selected electricity rate belongs to a different room. No bill was issued.')
     }
 
-    // Link the electricity bill to the tenant currently assigned to this room
-    // at issue time. This immutable snapshot keeps the charge on the correct
-    // tenant ledger even if the tenant later moves out or another tenant moves in.
+    // Link the bill to the tenant responsible for the selected billing month.
+    // The snapshot remains correct even when the reading is entered later.
     let tenantSnapshot: {
       tenantAssignmentId: string
       tenantId: string
@@ -557,32 +595,31 @@ export async function createElectricityBillFromReading(
       tenantFloorName: string
     } | null = null
 
-    if (currentTenantIndexSnapshot.exists()) {
-      const indexData = currentTenantIndexSnapshot.data()
-      if (!isRecord(indexData) || typeof indexData.assignmentId !== 'string' ||
-          indexData.roomId !== assignment.roomId || indexData.roomCode !== assignment.roomCode ||
-          indexData.propertyId !== assignment.propertyId || indexData.propertyCode !== assignment.propertyCode) {
-        throw new InvalidElectricityDataError('The room’s current tenant index is invalid. No electricity bill was issued.')
-      }
-
-      const tenantAssignmentDocument = tenantAssignmentRef(ownerUid, indexData.assignmentId)
+    if (historicalTenantAssignment) {
+      const tenantAssignmentDocument = tenantAssignmentRef(ownerUid, historicalTenantAssignment.id)
       const tenantAssignmentSnapshot = await transaction.get(tenantAssignmentDocument)
       if (!tenantAssignmentSnapshot.exists()) {
-        throw new InvalidElectricityDataError('The room’s current tenant assignment could not be found. No electricity bill was issued.')
+        throw new InvalidElectricityDataError('The tenant assignment for the billing month could not be found. No electricity bill was issued.')
       }
 
       const tenantAssignment = tenantAssignmentSnapshot.data()
-      if (!isRecord(tenantAssignment) || tenantAssignment.status !== 'current' ||
-          tenantAssignment.moveOutDate !== null || tenantAssignment.roomId !== assignment.roomId ||
+      const monthStart = `${input.billingMonth}-01`
+      const [billingYear, billingMonthNumber] = input.billingMonth.split('-').map(Number)
+      const monthEnd = `${input.billingMonth}-${String(new Date(Date.UTC(billingYear, billingMonthNumber, 0)).getUTCDate()).padStart(2, '0')}`
+      if (!isRecord(tenantAssignment) || tenantAssignment.roomId !== assignment.roomId ||
           typeof tenantAssignment.tenantId !== 'string' || typeof tenantAssignment.tenantCode !== 'string' ||
           typeof tenantAssignment.tenantName !== 'string' || typeof tenantAssignment.roomNumber !== 'string' ||
           typeof tenantAssignment.floorName !== 'string' ||
-          indexData.tenantId !== tenantAssignment.tenantId ||
-          indexData.tenantCode !== tenantAssignment.tenantCode ||
-          indexData.tenantName !== tenantAssignment.tenantName ||
-          indexData.roomNumber !== tenantAssignment.roomNumber ||
-          indexData.floorName !== tenantAssignment.floorName) {
-        throw new InvalidElectricityDataError('The room’s current tenant assignment does not match its saved index. No electricity bill was issued.')
+          typeof tenantAssignment.moveInDate !== 'string' ||
+          (tenantAssignment.moveOutDate !== null && typeof tenantAssignment.moveOutDate !== 'string') ||
+          tenantAssignment.moveInDate > monthEnd ||
+          (tenantAssignment.moveOutDate !== null && tenantAssignment.moveOutDate < monthStart) ||
+          tenantAssignment.tenantId !== historicalTenantAssignment.tenantId ||
+          tenantAssignment.tenantCode !== historicalTenantAssignment.tenantCode ||
+          tenantAssignment.tenantName !== historicalTenantAssignment.tenantName ||
+          tenantAssignment.roomNumber !== historicalTenantAssignment.roomNumber ||
+          tenantAssignment.floorName !== historicalTenantAssignment.floorName) {
+        throw new InvalidElectricityDataError('The historical tenant assignment changed or does not overlap the billing month. Refresh the page and try again.')
       }
 
       tenantSnapshot = {
@@ -627,7 +664,7 @@ export async function createElectricityBillFromReading(
       roomCode: assignment.roomCode,
       propertyId: assignment.propertyId,
       propertyCode: assignment.propertyCode,
-      billingMonth: readingMonth,
+      billingMonth,
       readingDate: input.readingDate,
       previousReading,
       currentReading: input.currentReading,
@@ -662,6 +699,9 @@ export async function createElectricityBillFromReading(
       updatedBy: actorUid,
     })
   })
+  // Keep the Electricity page and Monthly Collection in sync immediately
+  // after a reading issues a bill into the selected billing month.
+  invalidateOwnerDataCache(ownerUid)
   return billId
 }
 

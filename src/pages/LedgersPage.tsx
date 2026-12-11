@@ -36,7 +36,7 @@ import {
   type WorkspaceSettings,
 } from '../services/firebase/workspaceSettings'
 
-import type { ElectricityBillRecord } from '../services/firebase/electricity'
+import { getElectricityBillingMonthTenantCandidates, resolveElectricityBillTenantAssignment, type ElectricityBillRecord } from '../services/firebase/electricity'
 import type { MeterRecord } from '../services/firebase/meters'
 import type { PaymentAllocationFormValues } from '../schemas/payment'
 
@@ -293,11 +293,27 @@ function findTenantAssignmentForElectricityBill(
   data: LedgerSourceData,
   bill: ElectricityBillRecord,
 ): TenantAssignmentRecord | null {
+  const meterAssignment = data.meterAssignments.find(
+    (assignment) =>
+      assignment.id === bill.meterAssignmentId &&
+      assignment.meterId === bill.meterId,
+  )
+  const roomId = meterAssignment?.roomId ?? bill.roomId
+  const monthCandidates = getElectricityBillingMonthTenantCandidates(
+    roomId,
+    bill.billingMonth,
+    data.tenantAssignments,
+  )
+  const resolvedAssignment = resolveElectricityBillTenantAssignment(bill, data.tenantAssignments)
+  if (resolvedAssignment) return resolvedAssignment
+
+  // If the billing month has occupants but their dates overlap ambiguously,
+  // do not silently assign the charge to a different/current tenant.
+  if (monthCandidates.length > 0) return null
+
+  // For older records with no occupancy history for the billing month, retain
+  // the immutable assignment stored on the bill or payment allocation.
   const paymentBalance = electricityBillBalanceSnapshot(data, bill)
-  // Prefer the bill's immutable tenant assignment. For legacy bills, a
-  // successful payment/application balance also contains an immutable copy
-  // of the assignment used when the bill was paid. This avoids losing a
-  // historical electricity debit when old occupancy data is incomplete.
   const savedAssignmentId = bill.tenantAssignmentId || paymentBalance?.tenantAssignmentId
   if (savedAssignmentId) {
     const savedAssignment = data.tenantAssignments.find((assignment) =>
@@ -306,55 +322,15 @@ function findTenantAssignmentForElectricityBill(
       (!paymentBalance?.tenantId || assignment.tenantId === paymentBalance.tenantId),
     )
     if (savedAssignment) return savedAssignment
-    if (bill.tenantAssignmentId) return null
   }
 
-  // The reading is tied to an immutable meter-assignment snapshot. Use that
-  // assignment's room whenever available, then resolve the tenant on the
-  // actual meter-reading date (not the tenant's current room today).
-  const meterAssignment = data.meterAssignments.find(
-    (assignment) =>
-      assignment.id === bill.meterAssignmentId &&
-      assignment.meterId === bill.meterId,
-  )
-  const roomId = meterAssignment?.roomId ?? bill.roomId
-  const candidates = data.tenantAssignments.filter(
-    (assignment) =>
-      assignment.roomId === roomId &&
-      assignment.moveInDate <= bill.readingDate &&
-      (assignment.moveOutDate === null || assignment.moveOutDate >= bill.readingDate),
-  )
-
-  if (candidates.length === 1) return candidates[0] ?? null
-  if (candidates.length === 0) return null
-
-  // If data contains overlapping historical assignments, prefer one unique
-  // current record. Otherwise prefer the uniquely latest move-in date. A tie
-  // remains unresolved rather than assigning a bill to the wrong tenant.
-  const currentCandidates = candidates.filter(
-    (assignment) => assignment.status === 'current' && assignment.moveOutDate === null,
-  )
-  if (currentCandidates.length === 1) return currentCandidates[0] ?? null
-  if (currentCandidates.length > 1) return null
-
-  const latestMoveInDate = candidates.reduce(
-    (latest, assignment) => assignment.moveInDate > latest ? assignment.moveInDate : latest,
-    candidates[0].moveInDate,
-  )
-  const latestCandidates = candidates.filter(
-    (assignment) => assignment.moveInDate === latestMoveInDate,
-  )
-  return latestCandidates.length === 1 ? latestCandidates[0] ?? null : null
+  return null
 }
 
 function electricityBillTenantLabel(
   data: LedgerSourceData,
   bill: ElectricityBillRecord,
 ): string {
-  if (bill.tenantName) return bill.tenantName
-  const paymentBalance = electricityBillBalanceSnapshot(data, bill)
-  if (paymentBalance?.tenantName) return paymentBalance.tenantName
-
   const tenantAssignment = findTenantAssignmentForElectricityBill(data, bill)
   if (tenantAssignment) return tenantAssignment.tenantName
 
@@ -362,13 +338,16 @@ function electricityBillTenantLabel(
     (assignment) => assignment.id === bill.meterAssignmentId && assignment.meterId === bill.meterId,
   )
   const roomId = meterAssignment?.roomId ?? bill.roomId
-  const candidates = data.tenantAssignments.filter(
-    (assignment) =>
-      assignment.roomId === roomId &&
-      assignment.moveInDate <= bill.readingDate &&
-      (assignment.moveOutDate === null || assignment.moveOutDate >= bill.readingDate),
+  const candidates = getElectricityBillingMonthTenantCandidates(
+    roomId,
+    bill.billingMonth,
+    data.tenantAssignments,
   )
-  return candidates.length > 1 ? 'Multiple assignments — review' : 'Unassigned'
+  if (candidates.length > 1) return 'Multiple assignments — review'
+  if (candidates.length === 1) return 'Tenant assignment needs review'
+
+  const paymentBalance = electricityBillBalanceSnapshot(data, bill)
+  return bill.tenantName || paymentBalance?.tenantName || 'Unassigned'
 }
 
 function roomLabel(data: LedgerSourceData, roomId: string, fallbackCode: string): string {
@@ -710,7 +689,7 @@ function buildEntries(
     })
   }
 
-  // TENANT: include electricity bills for the tenant assigned on reading date.
+  // TENANT: include electricity bills for the tenant responsible for the billing month.
   // METER: include only electricity charges for the selected meter.
   // ROOM: intentionally excludes electricity calculations.
   for (const bill of data.electricityBills) {
@@ -719,9 +698,18 @@ function buildEntries(
 
     const paymentBalance = electricityBillBalanceSnapshot(data, bill)
     const linkedTenantAssignment = findTenantAssignmentForElectricityBill(data, bill)
-    const linkedTenantId = bill.tenantId || paymentBalance?.tenantId || linkedTenantAssignment?.tenantId
-    const linkedTenantLabel = bill.tenantName || paymentBalance?.tenantName ||
-      linkedTenantAssignment?.tenantName || electricityBillTenantLabel(data, bill)
+    const meterAssignment = data.meterAssignments.find(
+      (assignment) => assignment.id === bill.meterAssignmentId && assignment.meterId === bill.meterId,
+    )
+    const monthCandidates = getElectricityBillingMonthTenantCandidates(
+      meterAssignment?.roomId ?? bill.roomId,
+      bill.billingMonth,
+      data.tenantAssignments,
+    )
+    const linkedTenantId = linkedTenantAssignment?.tenantId ||
+      (monthCandidates.length > 0 ? null : bill.tenantId || paymentBalance?.tenantId)
+    const linkedTenantLabel = linkedTenantAssignment?.tenantName ||
+      (monthCandidates.length > 0 ? electricityBillTenantLabel(data, bill) : bill.tenantName || paymentBalance?.tenantName || 'Unassigned')
     const matches =
       (scope === 'tenant' && linkedTenantId === entityId) ||
       (scope === 'meter' && bill.meterId === entityId)
@@ -1664,7 +1652,7 @@ async function downloadLedgerStatementPdf(
 
     addStatementHistoryTable(pdf, scope, entity, 'RECORDED METER READINGS', {
       head: [[
-        'Reading date', 'Month', 'Room', 'Tenant on reading date', 'Previous', 'Current',
+        'Reading date', 'Billing month', 'Room', 'Tenant for billing month', 'Previous', 'Current',
         'Units', 'Rate / unit', 'Amount', 'Bill reference',
       ]],
       body: meterReadings.map((bill) => [

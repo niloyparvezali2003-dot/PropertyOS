@@ -44,7 +44,7 @@ import {
     listTenantCredits,
     type TenantCreditRecord,
 } from '../services/firebase/payments'
-import { resolveElectricityBillTenantAssignment } from '../services/firebase/electricity'
+import { getElectricityBillingMonthTenantCandidates, resolveElectricityBillTenantAssignment } from '../services/firebase/electricity'
 import type { AppPage } from '../types/navigation'
 import './tenant-financial-profile.css'
 
@@ -246,7 +246,13 @@ export function TenantsPage({ ownerUid, onNavigate }: TenantsPageProps) {
                 bill,
                 financialProfileData.tenantAssignments,
             )
-            const tenantId = bill.tenantId || balance?.tenantId || resolvedAssignment?.tenantId
+            const hasBillingMonthOccupants = getElectricityBillingMonthTenantCandidates(
+                bill.roomId,
+                bill.billingMonth,
+                financialProfileData.tenantAssignments,
+            ).length > 0
+            const tenantId = resolvedAssignment?.tenantId ||
+                (hasBillingMonthOccupants ? null : bill.tenantId || balance?.tenantId)
             return tenantId === financialProfileTenant.id
         })
 

@@ -280,11 +280,10 @@ function makePayableBills(
     // Legacy electricity bills may not contain a tenant-at-issue snapshot.
     // When they have a saved payment balance, reuse the exact assignment that
     // was validated at payment time before falling back to mutable occupancy.
-    const assignment = bill.tenantAssignmentId
-      ? resolveElectricityBillTenantAssignment(bill, assignments)
-      : assignmentFromPayment && assignmentFromPayment.tenantId === paymentBalance?.tenantId
+    const assignment = resolveElectricityBillTenantAssignment(bill, assignments)
+      ?? (assignmentFromPayment && assignmentFromPayment.tenantId === paymentBalance?.tenantId
         ? assignmentFromPayment
-        : resolveElectricityBillTenantAssignment(bill, assignments)
+        : undefined)
     if (!assignment) {
       unmatchedElectricity += 1
       continue
@@ -419,57 +418,75 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   const openBills = payableState.bills
   const tenantsById = useMemo(() => new Map(tenants.map((tenant) => [tenant.id, tenant])), [tenants])
   const propertyById = useMemo(() => new Map(properties.map((property) => [property.id, property])), [properties])
+  const currentAssignmentByRoomId = useMemo(() => {
+    const result = new Map<string, TenantAssignmentRecord>()
+    for (const assignment of assignments) {
+      if (assignment.status === 'current' && assignment.moveOutDate === null) {
+        result.set(assignment.roomId, assignment)
+      }
+    }
+    return result
+  }, [assignments])
   const tenantOptions = useMemo(() => {
-    // Former/inactive tenants can still owe money for previously issued bills.
-    // Keep them selectable while a bill or opening balance remains outstanding.
+    // Former/inactive tenants remain selectable while issued bills or opening
+    // balances are unpaid. Their selector context comes from those debts, not
+    // from whichever tenant currently occupies the same room.
     const tenantsWithOutstandingBalances = new Set([
       ...openBills.map((bill) => bill.tenantId),
       ...openingBalances
         .filter((balance) => balance.outstandingMinor > 0)
         .map((balance) => balance.tenantId),
     ])
-    const assignmentsByTenantId = new Map<string, TenantAssignmentRecord[]>()
     const currentAssignmentsByTenantId = new Map<string, TenantAssignmentRecord[]>()
+    const billsByTenantId = new Map<string, PayableBill[]>()
 
     for (const assignment of assignments) {
-      const tenantRecords = assignmentsByTenantId.get(assignment.tenantId) ?? []
-      tenantRecords.push(assignment)
-      assignmentsByTenantId.set(assignment.tenantId, tenantRecords)
-
-      if (assignment.status === 'current' && assignment.moveOutDate === null) {
-        const current = currentAssignmentsByTenantId.get(assignment.tenantId) ?? []
-        current.push(assignment)
-        currentAssignmentsByTenantId.set(assignment.tenantId, current)
-      }
+      if (assignment.status !== 'current' || assignment.moveOutDate !== null) continue
+      const current = currentAssignmentsByTenantId.get(assignment.tenantId) ?? []
+      current.push(assignment)
+      currentAssignmentsByTenantId.set(assignment.tenantId, current)
+    }
+    for (const bill of openBills) {
+      const tenantBills = billsByTenantId.get(bill.tenantId) ?? []
+      tenantBills.push(bill)
+      billsByTenantId.set(bill.tenantId, tenantBills)
     }
 
     return tenants
       .filter((tenant) => tenant.status === 'active' || tenantsWithOutstandingBalances.has(tenant.id))
       .map((tenant) => {
-        const tenantAssignments = assignmentsByTenantId.get(tenant.id) ?? []
         const currentAssignments = currentAssignmentsByTenantId.get(tenant.id) ?? []
-        // Prefer every current room. If the tenant has moved out but still has
-        // an unpaid bill, show the latest historical room instead of hiding
-        // the useful room/property context from the payment selector.
-        const displayAssignments = currentAssignments.length > 0
-          ? currentAssignments
-          : [...tenantAssignments].sort((left, right) =>
-              (right.moveOutDate ?? right.moveInDate).localeCompare(left.moveOutDate ?? left.moveInDate),
-            ).slice(0, 1)
-        const locations = displayAssignments
+        const tenantBills = billsByTenantId.get(tenant.id) ?? []
+        const currentRooms = currentAssignments
           .map((assignment) => {
             const propertyName = propertyById.get(assignment.propertyId)?.name || assignment.propertyCode
             return `Room ${assignment.roomNumber} - ${propertyName}`
           })
           .filter((location, index, all) => all.indexOf(location) === index)
+        const unpaidBillLocations = [...new Set(tenantBills.map((bill) =>
+          `Room ${bill.roomNumber} · ${formatMonth(bill.billingMonth)}`,
+        ))].slice(0, 2)
 
-        return {
-          id: tenant.id,
-          name: tenant.fullName,
-          label: locations.length > 0
-            ? `${tenant.fullName} - ${locations.join(' / ')}`
-            : `${tenant.fullName} - No room assignment`,
+        const hasOutstandingOpeningBalance = openingBalances.some((balance) =>
+          balance.tenantId === tenant.id && balance.outstandingMinor > 0,
+        )
+        let contextLabel: string
+        if (tenantBills.length > 0) {
+          const roomHistory = unpaidBillLocations.join(' / ')
+          const roomContext = currentRooms.length > 0
+            ? `Current: ${currentRooms.join(' / ')} · Unpaid from: ${roomHistory}`
+            : `Previous stay: ${roomHistory}`
+          const additionalBills = tenantBills.length > 1 ? ` · ${tenantBills.length} unpaid bills` : ' · 1 unpaid bill'
+          contextLabel = `${tenant.fullName} — ${roomContext}${additionalBills}`
+        } else if (currentRooms.length > 0) {
+          contextLabel = `${tenant.fullName} — Current: ${currentRooms.join(' / ')}${hasOutstandingOpeningBalance ? ' · Previous due outstanding' : ''}`
+        } else if (hasOutstandingOpeningBalance) {
+          contextLabel = `${tenant.fullName} — Previous due outstanding · No current room assignment`
+        } else {
+          contextLabel = `${tenant.fullName} — No current room assignment`
         }
+
+        return { id: tenant.id, name: tenant.fullName, label: contextLabel }
       })
       .sort((left, right) => compareTenantNames(left.name, right.name))
   }, [tenants, assignments, propertyById, openBills, openingBalances])
@@ -757,6 +774,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
                 <option value="">Select tenant</option>
                 {tenantOptions.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.label}</option>)}
               </select>
+              <small className="payment-tenant-selector-help">Unpaid bills remain linked to the tenant who occupied the room during that billing month, even after the room is assigned to someone else.</small>
             </label>
             <label className="property-form-field"><span>Amount actually received (BDT) <span>*</span></span>
               <input type="number" min="0.01" step="0.01" inputMode="decimal" value={form.amountReceived} onChange={(event) => updateForm('amountReceived', event.target.value)} placeholder="0.00" required />
@@ -801,9 +819,19 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
                 const meterReading = bill.billType === 'electricity'
                   ? electricityBillById.get(bill.billId)
                   : undefined
+                const currentRoomOccupant = currentAssignmentByRoomId.get(bill.roomId)
+                const roomHasDifferentCurrentOccupant = Boolean(
+                  currentRoomOccupant && currentRoomOccupant.tenantId !== bill.tenantId,
+                )
                 return (
                   <article className="payment-bill-row" key={bill.key}>
                     <div className="payment-bill-topline"><div><p className="payment-bill-title">{billTypeLabel(bill.billType)} · {formatMonth(bill.billingMonth)}</p><div className="payment-bill-meta">{bill.roomCode} · Room {bill.roomNumber} · {bill.propertyCode} · {bill.floorName}</div></div><strong>{formatTaka(bill.outstandingMinor)} due</strong></div>
+                    {roomHasDifferentCurrentOccupant && currentRoomOccupant && (
+                      <div className="payment-historical-occupancy-note" role="status">
+                        <strong>Previous tenant bill — {bill.tenantName}</strong>
+                        <span>This {billTypeLabel(bill.billType).toLowerCase()} bill is for {formatMonth(bill.billingMonth)}. Room {bill.roomNumber} is now assigned to {currentRoomOccupant.tenantName}, but this payment will be applied only to {bill.tenantName}'s original bill.</span>
+                      </div>
+                    )}
                     <div className="payment-bill-amounts"><div><span>Original bill</span><strong>{formatTaka(bill.billAmountMinor)}</strong></div><div><span>Already paid</span><strong>{formatTaka(bill.paidAmountMinor)}</strong></div><div><span>Remaining</span><strong>{formatTaka(bill.outstandingMinor)}</strong></div></div>
                     {meterReading && (
                       <div className="payment-bill-meter-reading">

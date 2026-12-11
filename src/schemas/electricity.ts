@@ -18,6 +18,9 @@ export const electricityRateFormSchema = z.object({
 
 export const electricityReadingFormSchema = z.object({
   meterAssignmentId: z.string().trim().min(1, 'Select a current meter assignment.'),
+  // The billing period is separate from the actual date the meter is read.
+  // This supports recording a reading late while billing the intended month.
+  billingMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Select a valid billing month.'),
   readingDate: electricityDateSchema,
   currentReading: z.number().finite().min(0, 'Reading cannot be negative.').max(1_000_000_000, 'Reading is too large.'),
   notes: z.string().trim().max(1000, 'Notes cannot exceed 1,000 characters.'),

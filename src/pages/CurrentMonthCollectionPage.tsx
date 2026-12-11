@@ -21,6 +21,7 @@ import autoTable from 'jspdf-autotable'
 
 import { SearchInput } from '../components/ui/SearchInput'
 import {
+  getElectricityBillingMonthTenantCandidates,
   resolveElectricityBillTenantAssignment,
   type ElectricityBillRecord,
 } from '../services/firebase/electricity'
@@ -414,64 +415,61 @@ function safeCollectionMinor(value: number): number {
 }
 
 /**
- * Resolve electricity bills with the same historical meter-assignment logic
- * used by the tenant ledger. This prevents old bills from being attributed to
- * a tenant who occupies the room today instead of the tenant on the reading date.
+ * In Monthly Collection, an electricity meter reading belongs to the rent
+ * month immediately before the date the meter was checked. For example, a
+ * reading taken on 1–30 December is displayed with November rent. The saved
+ * readingDate remains unchanged; this is a report/calendar grouping rule only.
+ */
+function getElectricityCollectionMonth(bill: ElectricityBillRecord): string {
+  const readingMonth = bill.readingDate.slice(0, 7)
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(readingMonth)) return bill.billingMonth
+
+  const [year, month] = readingMonth.split('-').map(Number)
+  const previousMonth = new Date(Date.UTC(year, month - 2, 1))
+  return `${previousMonth.getUTCFullYear()}-${String(previousMonth.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+function asElectricityCollectionBill(bill: ElectricityBillRecord): ElectricityBillRecord {
+  return { ...bill, billingMonth: getElectricityCollectionMonth(bill) }
+}
+
+/**
+ * Resolve electricity bills with the historical room assignment for the
+ * rent month immediately before the actual meter-reading month. A reading
+ * entered later must not be attributed to the newer tenant just because that
+ * person occupies the room on the date the meter is checked.
  */
 function resolveLedgerElectricityTenantId(
   bill: ElectricityBillRecord,
   data: LedgerSourceData,
 ): string | null {
-  // The bill's tenant snapshot is authoritative for newly issued bills.
-  if (bill.tenantId) return bill.tenantId
+  const collectionBill = asElectricityCollectionBill(bill)
+  // Resolve by the rent month associated with the reading date first. Older
+  // versions could snapshot the room's current tenant when a delayed reading
+  // was entered, which misattributes historical e-bills.
+  const historicalCandidates = getElectricityBillingMonthTenantCandidates(
+    collectionBill.roomId,
+    collectionBill.billingMonth,
+    data.tenantAssignments,
+  )
+  const historicalAssignment = resolveElectricityBillTenantAssignment(
+    collectionBill,
+    data.tenantAssignments,
+  )
+  if (historicalAssignment) return historicalAssignment.tenantId
 
-  // Paid legacy bills retain the exact tenant and assignment from the payment
-  // allocation. Use that immutable snapshot before trying to reconstruct old
-  // occupancy from mutable room history.
+  // If a tenant change makes the bill month ambiguous, do not silently charge
+  // one of the occupants. Only use the saved tenant snapshot when no occupancy
+  // history exists for the billed room/month.
+  if (historicalCandidates.length > 0) return null
+
+  // If there is no occupancy record for that month, retain an explicit tenant
+  // identity already saved on the bill or its original payment allocation.
+  // Never infer the current tenant from the room index.
   const paymentBalance = data.billBalances.find((balance) =>
     balance.billType === 'electricity' && balance.billId === bill.id,
   )
-  if (paymentBalance?.tenantId) return paymentBalance.tenantId
-
-  const savedAssignmentId = bill.tenantAssignmentId || paymentBalance?.tenantAssignmentId
-  if (savedAssignmentId) {
-    const savedAssignment = data.tenantAssignments.find((assignment) =>
-      assignment.id === savedAssignmentId &&
-      (!paymentBalance?.tenantId || assignment.tenantId === paymentBalance.tenantId),
-    )
-    if (savedAssignment) return savedAssignment.tenantId
-  }
-
-  const meterAssignment = data.meterAssignments.find(
-    (assignment) =>
-      assignment.id === bill.meterAssignmentId &&
-      assignment.meterId === bill.meterId,
-  )
-  const roomId = meterAssignment?.roomId ?? bill.roomId
-  const candidates = data.tenantAssignments.filter(
-    (assignment) =>
-      assignment.roomId === roomId &&
-      assignment.moveInDate <= bill.readingDate &&
-      (assignment.moveOutDate === null || assignment.moveOutDate >= bill.readingDate),
-  )
-
-  if (candidates.length === 1) return candidates[0]?.tenantId ?? null
-  if (candidates.length === 0) return null
-
-  const currentCandidates = candidates.filter(
-    (assignment) => assignment.status === 'current' && assignment.moveOutDate === null,
-  )
-  if (currentCandidates.length === 1) return currentCandidates[0]?.tenantId ?? null
-  if (currentCandidates.length > 1) return null
-
-  const latestMoveInDate = candidates.reduce(
-    (latest, assignment) => assignment.moveInDate > latest ? assignment.moveInDate : latest,
-    candidates[0].moveInDate,
-  )
-  const latestCandidates = candidates.filter(
-    (assignment) => assignment.moveInDate === latestMoveInDate,
-  )
-  return latestCandidates.length === 1 ? latestCandidates[0]?.tenantId ?? null : null
+  return bill.tenantId || paymentBalance?.tenantId || null
 }
 
 /**
@@ -508,10 +506,8 @@ function calculateTenantLedgerBalances(data: LedgerSourceData): Map<string, numb
 
   for (const bill of data.electricityBills) {
     if (bill.status !== 'issued') continue
-    // New electricity bills carry an immutable tenant snapshot. Prefer it
-    // over re-resolving the tenant from historical room assignments: those
-    // assignments can overlap or later change, while the bill's snapshot is
-    // the tenant who was charged when the bill was issued.
+    // The billing-month assignment is authoritative. The bill snapshot is a
+    // fallback only when no historical occupancy record is available.
     const tenantId = resolveLedgerElectricityTenantId(bill, data)
     if (tenantId) add(tenantId, bill.amountMinor)
   }
@@ -571,8 +567,8 @@ export function CurrentMonthCollectionPage({
   }, [loadData])
 
   // The web table is tenant-wise and combines rent and electricity bills for
-  // the selected month. It includes all active tenants, plus inactive tenants
-  // whose tenant-ledger balance is non-zero (due or advance), matching the PDF.
+  // the selected month. It includes all active tenants and every former tenant
+  // who had a bill in that month, even if that bill was fully paid.
   const tenantTableRows = useMemo<CollectionTenantTableRow[]>(() => {
     if (!ledgerData) return []
 
@@ -580,6 +576,17 @@ export function CurrentMonthCollectionPage({
     const billBalanceByKey = new Map(
       ledgerData.billBalances.map((balance) => [`${balance.billType}__${balance.billId}`, balance] as const),
     )
+    const selectedMonthBilledTenantIds = new Set<string>()
+    for (const bill of ledgerData.rentBills) {
+      if (bill.billingMonth === billingMonth && bill.status === 'issued') {
+        selectedMonthBilledTenantIds.add(bill.tenantId)
+      }
+    }
+    for (const bill of ledgerData.electricityBills) {
+      if (getElectricityCollectionMonth(bill) !== billingMonth || bill.status !== 'issued') continue
+      const tenantId = resolveLedgerElectricityTenantId(bill, ledgerData)
+      if (tenantId) selectedMonthBilledTenantIds.add(tenantId)
+    }
 
     type MutableTenantRow = {
       tenantId: string
@@ -598,7 +605,7 @@ export function CurrentMonthCollectionPage({
 
     for (const tenant of ledgerData.tenants) {
       const tenantBalance = tenantLedgerBalanceById.get(tenant.id) ?? 0
-      if (tenant.status !== 'active' && tenantBalance === 0) continue
+      if (tenant.status !== 'active' && tenantBalance === 0 && !selectedMonthBilledTenantIds.has(tenant.id)) continue
 
       const assignments = ledgerData.tenantAssignments.filter(
         (assignment) => assignment.tenantId === tenant.id,
@@ -652,12 +659,12 @@ export function CurrentMonthCollectionPage({
       tenantRow.remainingMinor += Math.max(0, allocation?.outstandingMinor ?? bill.totalMinor)
     }
 
-    // Electricity is attached to the tenant snapshot when available. Legacy
-    // bills are resolved using the historical assignment for the reading date.
+    // Electricity is assigned to the tenant who occupied the room during the
+    // selected billing month, even when the meter is read later.
     for (const bill of ledgerData.electricityBills) {
-      if (bill.billingMonth !== billingMonth || bill.status !== 'issued') continue
+      if (getElectricityCollectionMonth(bill) !== billingMonth || bill.status !== 'issued') continue
       const resolvedAssignment = resolveElectricityBillTenantAssignment(
-        bill,
+        asElectricityCollectionBill(bill),
         ledgerData.tenantAssignments,
       )
       const tenantId = resolveLedgerElectricityTenantId(bill, ledgerData) ||
@@ -779,12 +786,25 @@ export function CurrentMonthCollectionPage({
         ledgerData.billBalances.map((balance) => [`${balance.billType}__${balance.billId}`, balance] as const),
       )
 
-      // Include all active tenants. Archived tenants are included only when
-      // their full tenant-ledger balance is non-zero (due or advance).
+      // Include all active tenants, plus former tenants who had bills in the
+      // selected month even if those bills were fully paid and their current
+      // ledger balance is now zero.
+      const selectedMonthBilledTenantIds = new Set<string>()
+      for (const bill of ledgerData.rentBills) {
+        if (bill.billingMonth === billingMonth && bill.status === 'issued') {
+          selectedMonthBilledTenantIds.add(bill.tenantId)
+        }
+      }
+      for (const bill of ledgerData.electricityBills) {
+        if (getElectricityCollectionMonth(bill) !== billingMonth || bill.status !== 'issued') continue
+        const tenantId = resolveLedgerElectricityTenantId(bill, ledgerData)
+        if (tenantId) selectedMonthBilledTenantIds.add(tenantId)
+      }
+
       const tenantRowsById = new Map<string, CollectionPdfTenantRow>()
       for (const tenant of ledgerData.tenants) {
         const balanceMinor = tenantLedgerBalanceById.get(tenant.id) ?? 0
-        if (tenant.status !== 'active' && balanceMinor === 0) continue
+        if (tenant.status !== 'active' && balanceMinor === 0 && !selectedMonthBilledTenantIds.has(tenant.id)) continue
 
         const tenantAssignments = ledgerData.tenantAssignments.filter(
           (assignment) => assignment.tenantId === tenant.id,
@@ -833,13 +853,12 @@ export function CurrentMonthCollectionPage({
         tenantRow.rentCollectedMinor += billBalanceByKey.get(`rent__${bill.id}`)?.paidAmountMinor ?? 0
       }
 
-      // Add the selected month's electricity bills. New bills retain their
-      // tenant snapshot; legacy bills are resolved against the historical room
-      // assignment for the meter reading date.
+      // Add the selected month's electricity bills against the tenant who
+      // occupied the room during that billing month.
       for (const bill of ledgerData.electricityBills) {
-        if (bill.billingMonth !== billingMonth) continue
+        if (getElectricityCollectionMonth(bill) !== billingMonth) continue
         const resolvedAssignment = resolveElectricityBillTenantAssignment(
-          bill,
+          asElectricityCollectionBill(bill),
           ledgerData.tenantAssignments,
         )
         const tenantId = resolveLedgerElectricityTenantId(bill, ledgerData) ||
@@ -876,7 +895,7 @@ export function CurrentMonthCollectionPage({
       })
 
       if (tenantRows.length === 0) {
-        throw new Error('No active tenants or inactive tenants with a non-zero due/advance balance were found.')
+        throw new Error('No active tenants or tenants with bills in the selected month were found.')
       }
 
       const pdfTotals = tenantRows.reduce((total, row) => {
@@ -905,7 +924,7 @@ export function CurrentMonthCollectionPage({
       })
 
       const activeTenantCount = ledgerData.tenants.filter((tenant) => tenant.status === 'active').length
-      const archivedWithBalanceCount = tenantRows.length - activeTenantCount
+      const formerTenantCount = tenantRows.length - activeTenantCount
 
       const houseName = settings.houseName || "T&N House's"
       const hasBengali = COLLECTION_BENGALI_PATTERN.test(houseName) ||
@@ -971,7 +990,7 @@ export function CurrentMonthCollectionPage({
       pdf.setFontSize(8)
       pdf.setTextColor(...colors.muted)
       pdf.text(
-        `${tenantRows.length} tenants · ${activeTenantCount} active · ${archivedWithBalanceCount} inactive with balance · amounts in BDT`,
+        `${tenantRows.length} tenants · ${activeTenantCount} active · ${formerTenantCount} former tenants with selected-month bills or balance · amounts in BDT`,
         margin,
         151,
       )
@@ -1127,7 +1146,7 @@ export function CurrentMonthCollectionPage({
         pdf.setFontSize(6.5)
         pdf.setTextColor(...colors.muted)
         pdf.text(
-          'Includes all active tenants and inactive tenants with a non-zero due/advance balance. Monthly Rent Paid and Electricity Paid show allocations to the selected month bills. Total Paid combines those allocations; Remaining After Total Payment is selected-month rent and electricity bills minus those payments. Balance matches the tenant statement: issued rent/electricity bills + opening balance adjustments - posted receipts.',
+          'Includes all active tenants and former tenants with a bill in the selected month or a non-zero due/advance balance. Monthly Rent Paid and Electricity Paid show allocations to the selected month bills. Total Paid combines those allocations; Remaining After Total Payment is selected-month rent and electricity bills minus those payments. Balance matches the tenant statement: issued rent/electricity bills + opening balance adjustments - posted receipts.',
           margin,
           pageHeight - 16,
           { maxWidth: pageWidth - margin * 2 - 65 },
@@ -1194,7 +1213,7 @@ export function CurrentMonthCollectionPage({
         <span>
           <strong>Month-specific report:</strong> payment status is calculated only
           from rent and electricity bills in {formatBillingMonth(billingMonth)}. Older unpaid dues
-          remain available in Payments and the tenant financial profile until collected.
+          remain available in Payments and the tenant financial profile until collected. Electricity bills are grouped by their saved billing month and assigned to the tenant who occupied the room during that month, even when the reading is entered later.
         </span>
       </div>
 
@@ -1244,7 +1263,7 @@ export function CurrentMonthCollectionPage({
               <span className="collection-empty-icon"><ReceiptText size={23} aria-hidden="true" /></span>
               <h2>No qualifying tenants found</h2>
               <p>
-                All active tenants will appear here. Inactive tenants appear only when they have a non-zero due or advance balance.
+                All active tenants and former tenants with a bill in the selected month will appear here, including bills that have already been fully paid.
               </p>
               <button
                 className="button button-primary"
@@ -1335,7 +1354,7 @@ export function CurrentMonthCollectionPage({
                         <th>Tenant</th>
                         <th>Room(s)</th>
                         <th className="is-numeric">Rent Bill</th>
-                        <th className="is-numeric">Ebill</th>
+                        <th className="is-numeric">Electricity Bill</th>
                         <th className="is-numeric">Paid Against Bill</th>
                         <th className="is-numeric">Remaining</th>
                         <th>Status</th>
