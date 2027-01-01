@@ -742,7 +742,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
         <div>
           <p className="eyebrow">Finance</p>
           <h1>Payments</h1>
-          <p className="page-description">Record tenant payments, allocate money to issued bills, track advance credit, and preserve printable receipts and transaction history.</p>
+          <p className="page-description">Record a receipt, review the balance, and print receipts when needed.</p>
         </div>
         <button className="button button-secondary" type="button" onClick={() => void loadData()} disabled={isLoading || isSaving || applyingCreditKey !== null}>
           {isLoading ? <LoaderCircle size={16} className="animate-spin" /> : <RefreshCw size={16} />}
@@ -787,9 +787,20 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
                 <option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="mobile_banking">Mobile banking (bKash/Nagad)</option><option value="cheque">Cheque</option><option value="other">Other</option>
               </select>
             </label>
-            <label className="property-form-field"><span>Reference / transaction ID</span><input value={form.reference} maxLength={120} onChange={(event) => updateForm('reference', event.target.value)} placeholder="Optional transaction reference" /></label>
-            <label className="property-form-field payment-field-full"><span>Notes</span><textarea value={form.notes} maxLength={1000} onChange={(event) => updateForm('notes', event.target.value)} placeholder="Optional payment note" /></label>
           </div>
+
+          <details className="payment-optional-fields">
+            <summary>
+              <span><strong>More details</strong><small>Reference number and note (optional)</small></span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
+            <div className="payment-optional-fields-grid">
+              <label className="property-form-field"><span>Reference / transaction ID</span><input value={form.reference} maxLength={120} onChange={(event) => updateForm('reference', event.target.value)} placeholder="Optional transaction reference" /></label>
+              <label className="property-form-field"><span>Notes</span><textarea value={form.notes} maxLength={1000} onChange={(event) => updateForm('notes', event.target.value)} placeholder="Optional payment note" /></label>
+            </div>
+          </details>
+
+          <p className="payment-quick-guidance">Previous opening due is covered automatically after any bill allocations. Any amount still unused becomes tenant advance credit.</p>
 
           {selectedTenantId && (
             <div className="payment-credit-panel">
@@ -798,9 +809,18 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
             </div>
           )}
 
-          <div className="payments-section-heading payment-subsection-heading--tight"><div><h2>Outstanding balances</h2><p className="payments-section-subtitle">Allocate new receipts to issued bills and any previous due already recorded for this tenant.</p></div></div>
+          <details className="payment-allocation-details" key={selectedTenantId}>
+            <summary className="payment-allocation-summary">
+              <span>
+                <strong>Allocate to outstanding balances</strong>
+                <small>{!selectedTenantId ? 'Choose a tenant to view unpaid bills' : selectedTenantOutstandingMinor > 0 ? `${selectedTenantBills.length + (selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 ? 1 : 0)} open item(s) · ${formatTaka(selectedTenantOutstandingMinor)} due` : 'No outstanding balances for this tenant'}</small>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <div className="payment-allocation-content">
+              <p className="payment-allocation-guidance">Add amounts only when you want to pay a specific bill. After those allocations, leftover money is applied to the previous opening balance automatically; anything still unused becomes tenant advance credit.</p>
 
-          {!selectedTenantId ? <div className="payment-empty-state">Select a tenant to view their outstanding opening balance, rent, and electricity bills.</div> : (
+              {!selectedTenantId ? <div className="payment-empty-state">Select a tenant to view their outstanding opening balance, rent, and electricity bills.</div> : (
             <div className="payment-bill-list">
               {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 && (
                 <article className="payment-bill-row payment-opening-balance-row" key={`opening-${selectedOpeningBalance.id}`}>
@@ -850,10 +870,14 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
               {selectedTenantBills.length === 0 && (!selectedOpeningBalance || selectedOpeningBalance.outstandingMinor === 0) && <div className="payment-empty-state">No outstanding balances are available for this tenant. Any amount received can be kept as advance credit.</div>}
             </div>
           )}
+            </div>
+          </details>
 
-          <div className="payment-total-row"><div><span>Total allocated to outstanding balances</span><div className="payments-section-subtitle">Includes new bill allocations and the opening balance amount.</div></div><strong>{formatTaka(totalAllocatedIncludingOpeningMinor)}</strong></div>
-          <div className="payment-total-row payment-receipt-preview"><div><span>Receipt total · actual cash received</span><div className="payments-section-subtitle">The difference, if any, is added to advance credit.</div></div><strong>{amountReceivedMinor !== null && amountReceivedMinor > 0 ? formatTaka(amountReceivedMinor) : '—'}</strong></div>
-          <div className="payment-credit-preview"><span>Advance added by this receipt</span><strong>{formatTaka(advanceFromThisPayment)}</strong></div>
+          <div className="payment-outcome-summary" aria-live="polite">
+            <div><span>Applied to balances</span><strong>{formatTaka(totalAllocatedIncludingOpeningMinor)}</strong></div>
+            <div><span>Cash received</span><strong>{amountReceivedMinor !== null && amountReceivedMinor > 0 ? formatTaka(amountReceivedMinor) : '—'}</strong></div>
+            <div><span>Added to advance</span><strong>{formatTaka(advanceFromThisPayment)}</strong></div>
+          </div>
           {form.amountReceived.trim() && hasInvalidReceived && <div className="payment-error" role="alert">Enter a valid received amount greater than zero, using no more than two decimal places.</div>}
           {hasInvalidAllocation && <div className="payment-error" role="alert">One or more bill allocation amounts are invalid. Use amounts with no more than two decimal places.</div>}
           {(invalidOpeningAllocation || overOpeningAllocation) && <div className="payment-error" role="alert">The opening balance allocation is invalid or exceeds its current remaining due.</div>}
@@ -886,7 +910,12 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
             </>
           )}
 
-          <div className="payments-section-heading payment-subsection-heading"><div><h2>Advance applications</h2><p className="payments-section-subtitle">Advance credit applied to bills, separate from cash receipts.</p></div><CreditCard size={20} aria-hidden="true" /></div>
+          <details className="payment-advance-history">
+            <summary>
+              <span><strong>Advance applications</strong><small>Advance credit applied to bills</small></span>
+              <span className="payment-advance-history-count">{recentAdvanceApplications.length}</span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
           {isLoading ? <div className="payment-empty-state">Loading advance history…</div> : recentAdvanceApplications.length === 0 ? <div className="payment-empty-state">No advance credit has been applied yet.</div> : (
             <>
               <div className="payment-history-list" id="advance-application-history-list">{visibleAdvanceApplications.map((application) => (
@@ -905,6 +934,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
               )}
             </>
           )}
+          </details>
         </section>
       </div>
 
