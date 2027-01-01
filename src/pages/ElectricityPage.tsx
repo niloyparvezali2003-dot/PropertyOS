@@ -55,10 +55,8 @@ function todayIso(): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-function previousMonthIso(): string {
-  const today = new Date()
-  const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1)
-  return `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`
+function currentMonthIso(): string {
+  return todayIso().slice(0, 7)
 }
 
 function emptyRateForm(roomId = ''): RateFormState {
@@ -66,7 +64,7 @@ function emptyRateForm(roomId = ''): RateFormState {
 }
 
 function emptyReadingForm(): ReadingFormState {
-  return { meterAssignmentId: '', billingMonth: previousMonthIso(), readingDate: todayIso(), currentReading: '', notes: '' }
+  return { meterAssignmentId: '', billingMonth: currentMonthIso(), readingDate: todayIso(), currentReading: '', notes: '' }
 }
 
 function takaToPoisha(value: string): number | null {
@@ -142,7 +140,7 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
   const [billSearch, setBillSearch] = useState('')
   // The reading coverage card has its own month selector so its progress
   // remains month-specific even when the issued-bills list is showing all history.
-  const [readingCoverageMonth, setReadingCoverageMonth] = useState(previousMonthIso)
+  const [readingCoverageMonth, setReadingCoverageMonth] = useState(currentMonthIso)
   // Default the issued-bills view to the current billing month; historical months remain selectable.
   const [monthFilter, setMonthFilter] = useState(() => todayIso().slice(0, 7))
   const [isDownloadingReport, setIsDownloadingReport] = useState(false)
