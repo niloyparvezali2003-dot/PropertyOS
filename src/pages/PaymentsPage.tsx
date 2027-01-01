@@ -470,6 +470,18 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
         const unpaidBillLocations = [...new Set(tenantBills.map((bill) =>
           `Room ${bill.roomNumber} · ${formatMonth(bill.billingMonth)}`,
         ))].slice(0, 2)
+        // Show a useful room label directly in the tenant dropdown. Prefer the
+        // tenant's current room; for former tenants with unpaid bills, show the
+        // room attached to those issued bills instead of the room's new occupant.
+        const currentRoomLabels = [...new Set(currentAssignments.map((assignment) =>
+          `Room ${assignment.roomNumber}`,
+        ))]
+        const previousRoomLabels = [...new Set(tenantBills.map((bill) =>
+          `Room ${bill.roomNumber}`,
+        ))].slice(0, 2)
+        const roomLabel = currentRoomLabels.length > 0
+          ? currentRoomLabels.join(' / ')
+          : previousRoomLabels.join(' / ')
 
         const hasOutstandingOpeningBalance = openingBalances.some((balance) =>
           balance.tenantId === tenant.id && balance.outstandingMinor > 0,
@@ -490,7 +502,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
           contextLabel = `${tenant.fullName} — No current room assignment`
         }
 
-        return { id: tenant.id, name: tenant.fullName, code: tenant.tenantCode, label: contextLabel }
+        return { id: tenant.id, name: tenant.fullName, code: tenant.tenantCode, roomLabel, label: contextLabel }
       })
       .sort((left, right) => compareTenantNames(left.name, right.name))
   }, [tenants, assignments, propertyById, openBills, openingBalances])
@@ -801,7 +813,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
             <label className="property-form-field payment-field-full"><span>Tenant <span>*</span></span>
               <select value={selectedTenantId} onChange={(event) => handleTenantChange(event.target.value)} required>
                 <option value="">Select tenant</option>
-                {tenantOptions.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name} · {tenant.code}</option>)}
+                {tenantOptions.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.roomLabel ? `${tenant.name} — ${tenant.roomLabel}` : tenant.name}</option>)}
               </select>
             </label>
             <label className="property-form-field payment-amount-field"><span>Amount received (BDT) <span>*</span></span>
