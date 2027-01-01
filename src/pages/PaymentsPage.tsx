@@ -58,6 +58,7 @@ type PaymentBillFilter = 'all' | 'rent' | 'electricity'
 
 type PayableBill = Omit<PaymentAllocationFormValues, 'amountMinor'> & {
   key: string
+  createdMonth: string
   paidAmountMinor: number
   outstandingMinor: number
 }
@@ -80,6 +81,20 @@ function getToday(): string {
   const month = String(today.getMonth() + 1).padStart(2, '0')
   const day = String(today.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
+}
+
+function getCurrentMonthKey(): string {
+  const today = new Date()
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+}
+
+function getCreatedMonthKey(
+  createdAt: { toDate: () => Date } | null,
+  fallbackBillingMonth: string,
+): string {
+  const createdDate = createdAt?.toDate()
+  if (!createdDate || Number.isNaN(createdDate.getTime())) return fallbackBillingMonth
+  return `${createdDate.getFullYear()}-${String(createdDate.getMonth() + 1).padStart(2, '0')}`
 }
 
 function emptyPaymentForm(): PaymentFormState {
@@ -216,7 +231,7 @@ function makePayableBills(
   let unmatchedRent = 0
   let invalidBalances = 0
 
-  const addBill = (allocation: Omit<PaymentAllocationFormValues, 'amountMinor'>, amountMinor: number) => {
+  const addBill = (allocation: Omit<PaymentAllocationFormValues, 'amountMinor'>, amountMinor: number, createdMonth: string) => {
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return
     const key = `${allocation.billType}__${allocation.billId}`
     const balance = balanceByKey.get(key)
@@ -238,7 +253,7 @@ function makePayableBills(
       return
     }
     if (outstandingMinor <= 0) return
-    bills.push({ ...allocation, key, billAmountMinor: amountMinor, paidAmountMinor, outstandingMinor })
+    bills.push({ ...allocation, key, createdMonth, billAmountMinor: amountMinor, paidAmountMinor, outstandingMinor })
   }
 
   for (const bill of rentBills) {
@@ -271,7 +286,7 @@ function makePayableBills(
       floorName: bill.floorName,
       propertyId: bill.propertyId,
       propertyCode: bill.propertyCode,
-    }, bill.totalMinor)
+    }, bill.totalMinor, getCreatedMonthKey(bill.createdAt, bill.billingMonth))
   }
 
   for (const bill of electricityBills) {
@@ -306,7 +321,7 @@ function makePayableBills(
       floorName: assignment.floorName,
       propertyId: bill.propertyId,
       propertyCode: bill.propertyCode,
-    }, bill.amountMinor)
+    }, bill.amountMinor, getCreatedMonthKey(bill.createdAt, bill.billingMonth))
   }
 
   bills.sort((left, right) => right.billingMonth.localeCompare(left.billingMonth) ||
@@ -360,7 +375,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   const [showAllRecentPayments, setShowAllRecentPayments] = useState(false)
   const [showAllAdvanceApplications, setShowAllAdvanceApplications] = useState(false)
   const [billFilter, setBillFilter] = useState<PaymentBillFilter>('all')
-  const [billSearch, setBillSearch] = useState('')
+  const [billMonthFilter, setBillMonthFilter] = useState<string>(() => getCurrentMonthKey())
   const [paymentAttemptId, setPaymentAttemptId] = useState(newAttemptId)
   const creditAttemptIds = useRef(new Map<string, string>())
 
@@ -510,19 +525,19 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   const selectedTenant = tenantsById.get(selectedTenantId) ?? null
   const selectedTenantCredit = selectedTenantId ? creditByTenantId.get(selectedTenantId)?.creditMinor ?? 0 : 0
   const selectedTenantBills = useMemo(() => openBills.filter((bill) => bill.tenantId === selectedTenantId), [openBills, selectedTenantId])
-  const visibleTenantBills = useMemo(() => {
-    const search = billSearch.trim().toLocaleLowerCase()
-    return selectedTenantBills.filter((bill) => {
-      if (billFilter !== 'all' && bill.billType !== billFilter) return false
-      if (!search) return true
-      const propertyName = propertyById.get(bill.propertyId)?.name ?? bill.propertyCode
-      const haystack = [
-        billTypeLabel(bill.billType), bill.billingMonth, bill.roomCode,
-        bill.roomNumber, bill.floorName, bill.propertyCode, propertyName,
-      ].join(' ').toLocaleLowerCase()
-      return haystack.includes(search)
-    })
-  }, [selectedTenantBills, billFilter, billSearch, propertyById])
+  const currentBillCreationMonth = getCurrentMonthKey()
+  const billCreationMonths = useMemo(() => {
+    const months = new Set(selectedTenantBills.map((bill) => bill.createdMonth))
+    months.add(currentBillCreationMonth)
+    if (billMonthFilter !== 'all') months.add(billMonthFilter)
+    return [...months].sort((left, right) => right.localeCompare(left))
+  }, [selectedTenantBills, currentBillCreationMonth, billMonthFilter])
+  const monthScopedTenantBills = useMemo(() => selectedTenantBills.filter((bill) =>
+    billMonthFilter === 'all' || bill.createdMonth === billMonthFilter,
+  ), [selectedTenantBills, billMonthFilter])
+  const visibleTenantBills = useMemo(() => monthScopedTenantBills.filter((bill) =>
+    billFilter === 'all' || bill.billType === billFilter,
+  ), [monthScopedTenantBills, billFilter])
   const electricityBillById = useMemo(
     () => new Map(electricityBills.map((bill) => [bill.id, bill])),
     [electricityBills],
@@ -583,7 +598,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
     setSelectedTenantId(tenantId)
     setAllocationAmounts({})
     setBillFilter('all')
-    setBillSearch('')
+    setBillMonthFilter(getCurrentMonthKey())
     setFormError('')
     setPageSuccess('')
   }
@@ -850,23 +865,32 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
 
           <div className="payments-section-heading payment-bills-heading">
             <div><h2>Outstanding balances</h2><p className="payments-section-subtitle">Choose how much of this receipt should settle each bill.</p></div>
-            {selectedTenantId && <span className="payment-bill-count">{selectedTenantBills.length} open bill{selectedTenantBills.length === 1 ? '' : 's'}</span>}
+            {selectedTenantId && <span className="payment-bill-count">{monthScopedTenantBills.length} open bill{monthScopedTenantBills.length === 1 ? '' : 's'}</span>}
           </div>
 
           {!selectedTenantId ? <div className="payment-empty-state payment-empty-select">Select a tenant to see their rent, electricity and previous outstanding balances.</div> : (
             <>
               <div className="payment-bill-toolbar">
-                <div className="payment-bill-filters" role="group" aria-label="Filter outstanding bills">
+                <div className="payment-bill-filters" role="group" aria-label="Filter outstanding bills by type">
                   {(['all', 'rent', 'electricity'] as const).map((filter) => (
                     <button key={filter} type="button" className={billFilter === filter ? 'is-active' : ''} aria-pressed={billFilter === filter} onClick={() => setBillFilter(filter)}>
                       {filter === 'all' ? 'All bills' : filter === 'rent' ? 'Rent' : 'Electricity'}
-                      <span>{filter === 'all' ? selectedTenantBills.length : selectedTenantBills.filter((bill) => bill.billType === filter).length}</span>
+                      <span>{filter === 'all' ? monthScopedTenantBills.length : monthScopedTenantBills.filter((bill) => bill.billType === filter).length}</span>
                     </button>
                   ))}
                 </div>
-                <label className="payment-bill-search-wrap"><span className="sr-only">Search bills by room, month or property</span><input type="search" aria-label="Search bills by room, month or property" value={billSearch} onChange={(event) => setBillSearch(event.target.value)} placeholder="Search room or month" /></label>
+                <label className="payment-bill-month-filter">
+                  <span>Month</span>
+                  <select aria-label="Filter bills by creation month" value={billMonthFilter} onChange={(event) => setBillMonthFilter(event.target.value)}>
+                    {billCreationMonths.map((month) => (
+                      <option key={month} value={month}>{month === currentBillCreationMonth ? `Current month — ${formatMonth(month)}` : formatMonth(month)}</option>
+                    ))}
+                    <option value="all">All months</option>
+                  </select>
+                </label>
               </div>
-              {filteredOutSelectedAllocationCount > 0 && <div className="payment-filtered-allocation-note" role="status">{filteredOutSelectedAllocationCount} selected allocation{filteredOutSelectedAllocationCount === 1 ? '' : 's'} hidden by this filter/search. They are still included in the receipt total; choose “All bills” to review them.</div>}
+              <p className="payment-bill-filter-hint">{billMonthFilter === 'all' ? 'Showing outstanding bills from all creation months.' : `Showing bills created in ${formatMonth(billMonthFilter)}. The bill title shows the billing month.`}</p>
+              {filteredOutSelectedAllocationCount > 0 && <div className="payment-filtered-allocation-note" role="status">{filteredOutSelectedAllocationCount} selected allocation{filteredOutSelectedAllocationCount === 1 ? '' : 's'} hidden by the selected bill filters. They are still included in the receipt total; change the month or bill type to review them.</div>}
 
               <div className="payment-bill-list">
                 {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 && (
@@ -905,7 +929,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
                   )
                 })}
                 {visibleTenantBills.length === 0 && !(selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0) && (
-                  <div className="payment-empty-state">{selectedTenantBills.length === 0 && (!selectedOpeningBalance || selectedOpeningBalance.outstandingMinor === 0) ? 'No outstanding balances for this tenant. Any amount received can be kept as advance credit.' : 'No bills match this filter. Try another bill type or search term.'}</div>
+                  <div className="payment-empty-state">{selectedTenantBills.length === 0 && (!selectedOpeningBalance || selectedOpeningBalance.outstandingMinor === 0) ? 'No outstanding balances for this tenant. Any amount received can be kept as advance credit.' : 'No outstanding bills match this month and bill type. Choose All months to see older outstanding bills.'}</div>
                 )}
               </div>
             </>
