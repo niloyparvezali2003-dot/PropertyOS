@@ -10,10 +10,13 @@ service cloud.firestore {
     function hasFullWorkspaceAccess(workspaceUid, memberUid) {
       let memberPath =
         /databases/$(database)/documents/users/$(workspaceUid)/workspaceMembers/$(memberUid);
-      let member = get(memberPath).data;
-      return member.uid == memberUid
-        && member.status == 'active'
-        && member.role == 'full_access';
+      // Check that the member document exists before reading its fields. The
+      // workspace owner's UID remains the permanent data namespace, while an
+      // active full-access member can operate on the same workspace records.
+      return exists(memberPath)
+        && get(memberPath).data.uid == memberUid
+        && get(memberPath).data.status == 'active'
+        && get(memberPath).data.role == 'full_access';
     }
 
     function isWorkspaceMember(userId) {
@@ -3561,8 +3564,13 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /users/{userId}/system/restoreMode {
-      allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId)
+      // Restore is a privileged owner-only operation. Ordinary invited members
+      // can manage workspace data, but cannot enable the validation bypass used
+      // to restore historical documents.
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && isOwner(userId)
         && request.resource.data.keys().hasAll([
           'active', 'ownerUid', 'sessionToken', 'expiresAt', 'createdAt'
         ])
@@ -3576,14 +3584,16 @@ service cloud.firestore {
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
         && request.resource.data.createdAt is timestamp;
-      allow delete: if isOwner(userId);
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Only a signed-in owner may create missing records inside their own UID
-    // namespace while a short-lived restore session is active. Existing
+    // Only the original signed-in workspace owner may create missing records
+    // inside the permanent UID namespace during a short-lived restore session. Existing
     // collection validators continue to govern ordinary creates.
     match /users/{userId}/{collectionName}/{documentId} {
-      allow create: if isOwner(userId)
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && isOwner(userId)
         && isRestoreMode(userId)
         && collectionName in [
           'auditEvents', 'billBalances', 'creditApplications', 'creditApplicationReferenceIndex',
