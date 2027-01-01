@@ -1,0 +1,743 @@
+/*
+ * PropertyOS visual system
+ * Presentation-only refinement layer. Existing page components, handlers,
+ * Firebase services, validation schemas, calculations and exports are unchanged.
+ */
+
+:root {
+  color-scheme: light;
+  --font-family-ui: Inter, "Noto Serif Bengali", "Segoe UI", Roboto, Arial, sans-serif;
+
+  --text-heading: #123453;
+  --text-primary: #243447;
+  --text-secondary: #617083;
+  --text-tertiary: #8290a0;
+
+  --color-action: #0d3b66;
+  --color-action-hover: #092f52;
+  --color-action-soft: #edf3f8;
+  --color-action-border: #d2dfeb;
+  --color-gold: #f4d35e;
+  --color-gold-deep: #8b6810;
+  --color-gold-soft: #faf0ca;
+
+  --color-success: #177245;
+  --color-success-soft: #edf8f0;
+  --color-success-border: #c5e8d0;
+  --color-warning: #9a620b;
+  --color-warning-soft: #fff7e8;
+  --color-warning-border: #f0d9aa;
+  --color-danger: #b42332;
+  --color-danger-soft: #fff0f0;
+  --color-danger-border: #f2c7ca;
+  --color-highlight: #7452a5;
+  --color-highlight-soft: #f3effa;
+
+  --surface: #ffffff;
+  --surface-card: #ffffff;
+  --surface-page: #faf8f2;
+  --surface-secondary: #f4f1e9;
+  --surface-muted: #ebe6db;
+  --surface-hover: #f7f4ed;
+  --border: #e5dfd3;
+  --border-color: var(--border);
+  --border-strong: #d5cdbd;
+
+  --brand: var(--color-action);
+  --primary: var(--color-action);
+  --accent: var(--color-action);
+  --accent-bg: var(--color-action-soft);
+  --accent-border: var(--color-action-border);
+  --text: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --text-h: var(--text-heading);
+  --text-link: var(--color-action);
+  --muted: var(--text-secondary);
+  --color-primary: var(--color-action);
+  --color-text-muted: var(--text-secondary);
+
+  --radius: 11px;
+  --panel-radius: 16px;
+  --shadow-card: 0 2px 8px rgb(24 43 63 / 5%), 0 1px 2px rgb(24 43 63 / 3%);
+  --shadow-modal: 0 28px 80px rgb(11 31 52 / 24%);
+  --ease-standard: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: #c9c2b5 transparent;
+}
+
+body {
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font-feature-settings: "ss01" on, "cv11" on;
+}
+
+::selection {
+  color: #102b45;
+  background: #f6df8d;
+}
+
+/* Keyboard users get a visible route directly to the active workspace page. */
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 10px;
+  left: 10px;
+  padding: 10px 14px;
+  transform: translateY(-160%);
+  color: #fff;
+  background: var(--color-action);
+  border: 2px solid var(--color-gold);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 160ms var(--ease-standard);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 0;
+}
+
+#main-content:focus {
+  outline: 0;
+}
+
+/* Main application frame */
+.app-shell {
+  grid-template-columns: 258px minmax(0, 1fr);
+  background: var(--surface-page);
+}
+
+.sidebar {
+  padding: 24px 14px 16px;
+  background: linear-gradient(180deg, #0d3b66 0%, #0a3155 58%, #082a49 100%);
+  border-right: 1px solid rgb(255 255 255 / 8%);
+  box-shadow: 8px 0 28px rgb(10 36 60 / 5%);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 24%) transparent;
+}
+
+.sidebar-brand {
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 9px;
+}
+
+.sidebar-brand .brand-mark {
+  width: 42px;
+  height: 42px;
+  padding: 3px;
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 13px;
+}
+
+.brand-copy strong {
+  font-size: 15px;
+  letter-spacing: -0.025em;
+}
+
+.brand-copy span {
+  color: #f5d77e;
+  font-size: 10.5px;
+  letter-spacing: 0.035em;
+}
+
+.sidebar-nav {
+  gap: 22px;
+  margin-top: 30px;
+}
+
+.nav-group {
+  gap: 4px;
+}
+
+.nav-group-label {
+  margin-bottom: 8px;
+  padding-inline: 12px;
+  color: rgb(231 239 247 / 56%);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nav-link {
+  position: relative;
+  min-height: 40px;
+  padding: 9px 12px;
+  color: rgb(246 249 252 / 77%);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 520;
+  transition: color 160ms var(--ease-standard), background-color 160ms var(--ease-standard), transform 160ms var(--ease-standard);
+}
+
+.nav-link svg {
+  width: 17px;
+  height: 17px;
+  color: rgb(231 239 247 / 72%);
+  transition: color 160ms var(--ease-standard);
+}
+
+.nav-link:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 9%);
+  transform: translateX(1px);
+}
+
+.nav-link:hover svg {
+  color: #fff;
+}
+
+.nav-link.is-active {
+  color: #fff2c1;
+  background: linear-gradient(90deg, rgb(244 211 94 / 19%), rgb(244 211 94 / 8%));
+  box-shadow: inset 3px 0 0 #f4d35e, inset 0 0 0 1px rgb(244 211 94 / 11%);
+  font-weight: 650;
+}
+
+.nav-link.is-active svg {
+  color: #f4d35e;
+}
+
+.sidebar-footer {
+  gap: 11px;
+  padding: 16px 8px 4px;
+  border-top-color: rgb(255 255 255 / 14%);
+}
+
+.workspace-avatar {
+  width: 36px;
+  height: 36px;
+  color: #fff1b9;
+  background: rgb(244 211 94 / 14%);
+  border-color: rgb(244 211 94 / 26%);
+  border-radius: 11px;
+}
+
+.workspace-copy span {
+  color: rgb(236 243 249 / 62%);
+  font-size: 10.5px;
+}
+
+.workspace-copy strong {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.app-main {
+  min-width: 0;
+  background: var(--surface-page);
+}
+
+.desktop-session-bar {
+  position: sticky;
+  z-index: 30;
+  top: 0;
+  min-height: 58px;
+  padding: 8px clamp(24px, 3vw, 48px);
+  background: rgb(255 255 255 / 94%);
+  border-bottom: 1px solid rgb(219 213 202 / 80%);
+  box-shadow: 0 4px 16px rgb(22 42 62 / 3%);
+  backdrop-filter: blur(14px);
+}
+
+.session-email {
+  color: #44566a;
+  font-size: 12px;
+}
+
+.workspace-session-label {
+  color: #8792a0;
+  font-size: 11.5px;
+}
+
+.sign-out-button {
+  min-height: 36px;
+  padding-inline: 13px;
+  color: #46576a;
+  background: #fff;
+  border-color: #e4dfd5;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sign-out-button:hover:not(:disabled) {
+  color: var(--color-action);
+  background: #f4f7fa;
+  border-color: #cbd9e6;
+}
+
+.page-content {
+  max-width: 1600px;
+  padding: 34px clamp(24px, 3vw, 48px) 60px;
+}
+
+/* Consistent page title scale across modules with different legacy wrappers. */
+.page-content :is(.page-heading, .backup-page-heading, .current-collection-header, .electricity-heading, .financial-reports-heading, .history-heading, .ledger-page-heading, .note-page-heading, .opening-page-heading, .payments-header, .rent-page-heading, .settings-page-heading, .users-access-header) {
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.page-content :is(.page-heading, .backup-page-heading, .current-collection-header, .electricity-heading, .financial-reports-heading, .history-heading, .ledger-page-heading, .note-page-heading, .opening-page-heading, .payments-header, .rent-page-heading, .settings-page-heading, .users-access-header) h1 {
+  margin-top: 2px;
+  margin-bottom: 6px;
+  color: var(--text-heading);
+  font-size: clamp(25px, 2.15vw, 31px) !important;
+  font-weight: 680;
+  letter-spacing: -0.04em;
+  line-height: 1.13;
+}
+
+.page-content :is(.page-description, .backup-page-heading > div > p:last-child, .financial-reports-heading > div:first-child > p:last-child, .settings-page-heading > div > p:last-child) {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.page-content .eyebrow {
+  color: #9a7827;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+/* Panels and cards: shared surface language, retaining each module's structure. */
+.page-content :is(
+  .stat-card,
+  .panel,
+  .backup-main-card,
+  .backup-restore-card,
+  .backup-detail-card,
+  .collection-money-card,
+  .collection-list-panel,
+  .electricity-panel,
+  .electricity-rate-card,
+  .electricity-bill-card,
+  .financial-report-card,
+  .financial-report-table-panel,
+  .history-stat-card,
+  .history-filter-panel,
+  .history-list-panel,
+  .ledger-summary-card,
+  .ledger-table-card,
+  .ledger-occupancy-card,
+  .note-list-panel,
+  .note-detail-panel,
+  .opening-summary-card,
+  .opening-panel,
+  .payments-summary-card,
+  .payments-panel,
+  .payments-history-panel,
+  .settings-card,
+  .users-access-card,
+  .tenant-assignment-card,
+  .room-card,
+  .meter-card,
+  .tenant-financial-modal
+) {
+  background-color: #fff;
+  border-color: #e7e1d6;
+  border-radius: 15px;
+  box-shadow: var(--shadow-card);
+}
+
+.page-content :is(.stat-card, .panel, .settings-card, .users-access-card, .electricity-panel, .opening-panel, .payments-panel, .payments-history-panel) {
+  padding: 20px;
+}
+
+.page-content :is(.stat-card, .room-card, .meter-card, .electricity-bill-card, .collection-money-card, .financial-report-card, .history-stat-card, .ledger-summary-card, .opening-summary-card, .users-access-member, .note-list-item) {
+  transition: border-color 160ms var(--ease-standard), box-shadow 160ms var(--ease-standard), transform 160ms var(--ease-standard);
+}
+
+.page-content :is(.stat-card, .room-card, .meter-card, .electricity-bill-card, .financial-report-card):hover {
+  border-color: #d8d0c1;
+  box-shadow: 0 7px 20px rgb(24 43 63 / 7%), 0 2px 5px rgb(24 43 63 / 3%);
+}
+
+.page-content :is(.panel-heading h2, .electricity-panel-heading h2, .collection-list-heading h2, .financial-report-table-header h2, .history-list-heading h2, .ledger-table-heading h2, .note-list-heading h2, .opening-panel-heading h2, .opening-list-heading h2, .payments-section-heading h2, .settings-card-heading h2, .users-access-card h2) {
+  color: var(--text-heading);
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+}
+
+/* Buttons retain their original handlers and variant-specific semantics. */
+.page-content .button {
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  transition: color 150ms var(--ease-standard), background-color 150ms var(--ease-standard), border-color 150ms var(--ease-standard), box-shadow 150ms var(--ease-standard), transform 150ms var(--ease-standard);
+}
+
+.page-content .button-primary {
+  color: #fff;
+  background: var(--color-action);
+  border-color: var(--color-action);
+  box-shadow: 0 2px 5px rgb(13 59 102 / 14%);
+}
+
+.page-content .button-primary:hover:not(:disabled) {
+  background: var(--color-action-hover);
+  border-color: var(--color-action-hover);
+  box-shadow: 0 4px 10px rgb(13 59 102 / 18%);
+  transform: translateY(-1px);
+}
+
+.page-content .button-secondary {
+  color: #34485e;
+  background: #fff;
+  border-color: #ded8cd;
+}
+
+.page-content .button-secondary:hover:not(:disabled) {
+  color: var(--color-action);
+  background: #f5f8fb;
+  border-color: #bdcedd;
+}
+
+.page-content .button-ghost {
+  color: #536579;
+  border-color: transparent;
+}
+
+.page-content .button-ghost:hover:not(:disabled) {
+  color: var(--color-action);
+  background: #f1f5f8;
+}
+
+.page-content :is(.note-create-button, .note-primary-button, .opening-primary-button, .tenant-assignment-primary-button, .backup-create-button, .backup-restore-run-button, .electricity-reading-submit, .settings-save-button, .settings-rate-save-button, .report-button-primary) {
+  border-radius: 10px;
+  font-weight: 650;
+  box-shadow: 0 2px 5px rgb(13 59 102 / 12%);
+}
+
+.page-content :is(.icon-button, .electricity-icon-button, .users-access-icon-button, .note-icon-button, .history-clear-button) {
+  border-radius: 9px;
+  transition: color 150ms var(--ease-standard), background-color 150ms var(--ease-standard), border-color 150ms var(--ease-standard), transform 150ms var(--ease-standard);
+}
+
+.page-content :is(.icon-button, .electricity-icon-button, .users-access-icon-button, .note-icon-button):hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* Search and form controls are intentionally consistent in every module. */
+.page-content .search-input {
+  min-height: 42px;
+  padding-inline: 12px;
+  background: #fff;
+  border-color: #ded8cd;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgb(24 43 63 / 2%);
+}
+
+.page-content .search-input:focus-within {
+  border-color: #c89e2d;
+  box-shadow: 0 0 0 3px rgb(244 211 94 / 18%);
+}
+
+.page-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  color: var(--text-primary);
+  background-color: #fff;
+  border-color: #ded8cd;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgb(24 43 63 / 2%);
+}
+
+.page-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):hover:not(:disabled) {
+  border-color: #c9c0b1;
+}
+
+.page-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  border-color: #c89e2d;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgb(244 211 94 / 18%);
+}
+
+.page-content :is(input, select, textarea)::placeholder {
+  color: #9aa4af;
+}
+
+.page-content :is(label, .property-form-field label, .settings-field-label, .opening-field label, .electricity-field label) {
+  color: #34475b;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.page-content :is(.property-form-field, .settings-field, .opening-field, .electricity-field) {
+  gap: 7px;
+}
+
+.page-content :is(.field-hint, .field-help, .settings-card-note),
+.page-content small {
+  color: var(--text-secondary);
+}
+
+/* Data tables: readable column headings and steady financial alignment. */
+.page-content table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-content table th {
+  color: #687789;
+  background: #f7f5ef;
+  border-bottom-color: #e6e0d5;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.page-content table td {
+  color: #34465a;
+  border-bottom-color: #eee9df;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.page-content table tbody tr {
+  transition: background-color 130ms var(--ease-standard);
+}
+
+.page-content table tbody tr:hover td {
+  background-color: #fbfaf6;
+}
+
+.page-content table :is(.is-numeric, .report-number, .ledger-money, .align-right, .activity-amount) {
+  font-variant-numeric: tabular-nums;
+  font-weight: 620;
+}
+
+.page-content :is(.properties-directory-wrap, .tenant-directory-wrap, .tenant-financial-table-wrap, .collection-table-wrap, .financial-report-table-wrap, .ledger-desktop-table-wrap, .ledger-occupancy-table-wrap, .tenant-assignment-table-wrap, .payment-history-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+
+/* Status chips keep the same semantic meaning while gaining consistent shape. */
+.page-content :is(.tenant-status, .room-status, .meter-status, .property-status, .collection-status, .rent-issued-status, .ledger-occupancy-status, .opening-status, .tenant-assignment-status, .users-access-role, .note-count-pill, .ledger-count-pill, .rent-bill-count) {
+  border-radius: 999px;
+  font-weight: 680;
+  letter-spacing: 0;
+}
+
+/* Dialogs and overlays */
+.modal-overlay,
+.electricity-dialog-backdrop {
+  background: rgb(8 26 44 / 56%);
+  backdrop-filter: blur(5px);
+}
+
+.property-modal,
+.electricity-dialog {
+  border-color: rgb(225 219 208 / 85%);
+  border-radius: 18px;
+  box-shadow: var(--shadow-modal);
+}
+
+.property-modal-heading {
+  padding-bottom: 15px;
+  border-bottom: 1px solid #eee9df;
+}
+
+.property-modal-heading h2,
+.electricity-dialog-heading h2 {
+  color: var(--text-heading);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* Feedback states: visually distinct without adding new application states. */
+.page-content :is(.properties-error, .history-error, .financial-report-error, .electricity-alert--error, .note-alert.is-error, .opening-alert.is-error, .users-access-alert.is-error, .payment-error, .settings-alert.is-error) {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  border-radius: 11px;
+}
+
+.page-content :is(.electricity-alert--success, .note-alert.is-success, .opening-alert.is-success, .users-access-alert.is-success, .settings-alert.is-success, .payment-success) {
+  border-radius: 11px;
+}
+
+/* Loading and empty states retain real copy/actions while aligning presentation. */
+.page-content :is(.properties-empty, .collection-empty-panel, .electricity-empty-inline, .electricity-empty-state, .history-empty-state, .opening-empty-inline, .opening-empty-state, .payment-empty-state, .rent-empty-inline, .tenant-financial-empty, .users-access-empty, .note-detail-empty, .note-task-empty) {
+  border-radius: 14px;
+}
+
+.page-content :is(.properties-empty-icon, .collection-empty-icon, .history-empty-icon, .electricity-empty-state > svg, .opening-empty-state > svg) {
+  color: #8b6e27;
+}
+
+/* Authentication screens use the same workspace identity and contrast system. */
+.auth-screen {
+  background:
+    radial-gradient(ellipse at 14% 12%, rgb(244 211 94 / 14%), transparent 34%),
+    radial-gradient(ellipse at 90% 88%, rgb(13 59 102 / 8%), transparent 38%),
+    var(--surface-page);
+}
+
+.auth-card {
+  border-color: #e5dfd3;
+  border-radius: 20px;
+  box-shadow: 0 18px 56px rgb(21 42 62 / 9%), 0 2px 6px rgb(21 42 62 / 3%);
+}
+
+.auth-brand .brand-mark {
+  padding: 3px;
+  background: #f7f3e8;
+  border: 1px solid #eee3c5;
+  border-radius: 13px;
+}
+
+/* Mobile shell and touch targets */
+.mobile-header {
+  min-height: 62px;
+  padding-inline: max(16px, env(safe-area-inset-left));
+  background: #0d3b66;
+  border-bottom-color: rgb(255 255 255 / 12%);
+  box-shadow: 0 3px 14px rgb(8 30 50 / 12%);
+}
+
+.mobile-header .brand-mark {
+  padding: 2px;
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 10px;
+}
+
+.mobile-bottom-nav {
+  background: rgb(255 255 255 / 96%);
+  border-top-color: #e5dfd3;
+  box-shadow: 0 -7px 24px rgb(20 40 58 / 7%);
+  backdrop-filter: blur(16px);
+}
+
+.mobile-bottom-nav .mobile-nav-link {
+  min-height: 50px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.mobile-bottom-nav .mobile-nav-link.is-active {
+  color: var(--color-action);
+  background: #faf0ca;
+  box-shadow: inset 0 2px 0 #f0c84b;
+}
+
+.mobile-nav-more-panel {
+  background: var(--surface-page);
+  border-top-color: #e5dfd3;
+}
+
+.mobile-nav-more-panel .mobile-nav-link {
+  min-height: 48px;
+  border-radius: 11px;
+}
+
+@media (max-width: 1200px) and (min-width: 901px) {
+  .app-shell {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    padding-inline: 11px;
+  }
+
+  .page-content {
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 900px) {
+  .page-content {
+    padding: 24px 22px calc(94px + env(safe-area-inset-bottom));
+  }
+
+  .network-status-banner {
+    border-radius: 11px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-content {
+    padding: 20px 16px calc(92px + env(safe-area-inset-bottom));
+  }
+
+  .page-content :is(.page-heading, .backup-page-heading, .current-collection-header, .electricity-heading, .financial-reports-heading, .history-heading, .ledger-page-heading, .note-page-heading, .opening-page-heading, .payments-header, .rent-page-heading, .settings-page-heading, .users-access-header) {
+    margin-bottom: 19px;
+  }
+
+  .page-content :is(.page-heading, .backup-page-heading, .current-collection-header, .electricity-heading, .financial-reports-heading, .history-heading, .ledger-page-heading, .note-page-heading, .opening-page-heading, .payments-header, .rent-page-heading, .settings-page-heading, .users-access-header) h1 {
+    font-size: 25px !important;
+  }
+
+  .page-content :is(.stat-card, .panel, .settings-card, .users-access-card, .electricity-panel, .opening-panel, .payments-panel, .payments-history-panel) {
+    padding: 16px;
+    border-radius: 13px;
+  }
+
+  .page-content .button {
+    min-height: 42px;
+  }
+
+  .page-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  .page-content textarea {
+    min-height: 92px;
+  }
+
+  .property-modal,
+  .electricity-dialog {
+    border-radius: 18px 18px 14px 14px;
+  }
+
+  .desktop-session-bar {
+    display: none;
+  }
+
+  .mobile-header {
+    min-height: 60px;
+  }
+}
+
+@media (max-width: 380px) {
+  .page-content {
+    padding-inline: 12px;
+  }
+
+  .page-content :is(.stat-card, .panel, .settings-card, .users-access-card, .electricity-panel, .opening-panel, .payments-panel, .payments-history-panel) {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skip-link,
+  .nav-link,
+  .page-content :is(.button, .stat-card, .room-card, .meter-card, .electricity-bill-card, .icon-button, .electricity-icon-button, .users-access-icon-button, .note-icon-button) {
+    transition: none !important;
+  }
+}

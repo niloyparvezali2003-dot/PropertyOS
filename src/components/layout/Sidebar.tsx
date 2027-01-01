@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MoreHorizontal, X } from 'lucide-react'
 
 import {
@@ -123,6 +123,17 @@ export function MobileNavigation({
 }: NavigationProps) {
   const [moreOpen, setMoreOpen] = useState(false)
 
+  useEffect(() => {
+    if (!moreOpen) return
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMoreOpen(false)
+    }
+
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [moreOpen])
+
   const activePageIsInMoreMenu =
     mobileMoreNavigationItems.some(
       (item) => item.label === activePage,
@@ -161,6 +172,7 @@ export function MobileNavigation({
           .join(' ')}
         onClick={() => setMoreOpen((current) => !current)}
         aria-expanded={moreOpen}
+        aria-label={moreOpen ? 'Close all modules' : 'Open all modules'}
         aria-controls="mobile-more-menu"
       >
         {moreOpen ? (
@@ -175,6 +187,8 @@ export function MobileNavigation({
       <div
         id="mobile-more-menu"
         className="mobile-nav-more-panel"
+        role="group"
+        aria-label="All modules"
         hidden={!moreOpen}
       >
         <p className="mobile-nav-more-heading">

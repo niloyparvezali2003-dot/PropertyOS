@@ -376,6 +376,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Sidebar activePage={activePage} onNavigate={setActivePage} />
       <div className="app-main">
         <header className="mobile-header">
@@ -401,7 +402,7 @@ function App() {
           </div>
         )}
 
-        <main className="page-content">
+        <main className="page-content" id="main-content" tabIndex={-1} aria-label="PropertyOS main content">
           {sessionError && <p className="auth-error" role="alert">{sessionError}</p>}
           <ModuleLoadErrorBoundary isOnline={isOnline}>
             <Suspense fallback={<ModuleLoadingScreen isOnline={isOnline} />}>
