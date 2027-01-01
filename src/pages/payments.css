@@ -1741,27 +1741,13 @@
   line-height: 1.45;
 }
 
-/* Current-month billing-cycle filter (Search intentionally removed). */
-.payment-bill-month-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 650;
+/* Compact, clickable billing-period and bill-type filters. */
+.payment-bill-toolbar {
+  justify-content: flex-start;
 }
 
-.payment-bill-month-filter select {
-  min-width: 150px;
-  min-height: 34px;
-  padding: 6px 28px 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text-primary);
-  background: var(--surface);
-  font: inherit;
-  font-size: 11px;
+.payment-bill-filters {
+  width: 100%;
 }
 
 .payment-bill-filter-hint {
@@ -1772,13 +1758,8 @@
 }
 
 @media (max-width: 640px) {
-  .payment-bill-month-filter {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .payment-bill-month-filter select {
-    flex: 1;
-    max-width: 240px;
+  .payment-bill-filters button {
+    flex: 1 1 calc(50% - 5px);
+    justify-content: center;
   }
 }

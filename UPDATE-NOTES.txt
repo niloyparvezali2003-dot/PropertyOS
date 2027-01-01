@@ -1,7 +1,7 @@
 PROPERTYOS UPDATE NOTES — 01 JANUARY 2027
 
 Included updates:
-- Payments page: current bill-creation month selected by default; All bills / Rent / Electricity type filters; All months option; Search removed.
+- Payments page: current creation month shown as the default clickable filter; All bills / Rent / Electricity are clickable filters that show all creation months; month dropdown and Search removed.
 - Tenant dropdown: tenant name followed by room label (for example, John Smith — Room 101).
 - Payment service: active full-access workspace members can record payments under the shared workspace owner namespace; actor UID remains recorded.
 - Firestore rules: shared workspace membership checks hardened; restore-mode controls remain owner-only.
