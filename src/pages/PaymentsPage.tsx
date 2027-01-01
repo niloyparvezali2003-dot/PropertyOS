@@ -20,6 +20,7 @@ import {
   ReceiptText,
   RefreshCw,
   Wallet,
+  Users,
 } from 'lucide-react'
 
 import {
@@ -53,6 +54,7 @@ import type { PaymentAllocationFormValues, PaymentBillType, PaymentMethod } from
 import './payments.css'
 
 type PaymentsPageProps = { ownerUid: string }
+type PaymentBillFilter = 'all' | 'rent' | 'electricity'
 
 type PayableBill = Omit<PaymentAllocationFormValues, 'amountMinor'> & {
   key: string
@@ -357,6 +359,8 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   const [printPaymentId, setPrintPaymentId] = useState<string | null>(null)
   const [showAllRecentPayments, setShowAllRecentPayments] = useState(false)
   const [showAllAdvanceApplications, setShowAllAdvanceApplications] = useState(false)
+  const [billFilter, setBillFilter] = useState<PaymentBillFilter>('all')
+  const [billSearch, setBillSearch] = useState('')
   const [paymentAttemptId, setPaymentAttemptId] = useState(newAttemptId)
   const creditAttemptIds = useRef(new Map<string, string>())
 
@@ -486,7 +490,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
           contextLabel = `${tenant.fullName} — No current room assignment`
         }
 
-        return { id: tenant.id, name: tenant.fullName, label: contextLabel }
+        return { id: tenant.id, name: tenant.fullName, code: tenant.tenantCode, label: contextLabel }
       })
       .sort((left, right) => compareTenantNames(left.name, right.name))
   }, [tenants, assignments, propertyById, openBills, openingBalances])
@@ -494,6 +498,19 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   const selectedTenant = tenantsById.get(selectedTenantId) ?? null
   const selectedTenantCredit = selectedTenantId ? creditByTenantId.get(selectedTenantId)?.creditMinor ?? 0 : 0
   const selectedTenantBills = useMemo(() => openBills.filter((bill) => bill.tenantId === selectedTenantId), [openBills, selectedTenantId])
+  const visibleTenantBills = useMemo(() => {
+    const search = billSearch.trim().toLocaleLowerCase()
+    return selectedTenantBills.filter((bill) => {
+      if (billFilter !== 'all' && bill.billType !== billFilter) return false
+      if (!search) return true
+      const propertyName = propertyById.get(bill.propertyId)?.name ?? bill.propertyCode
+      const haystack = [
+        billTypeLabel(bill.billType), bill.billingMonth, bill.roomCode,
+        bill.roomNumber, bill.floorName, bill.propertyCode, propertyName,
+      ].join(' ').toLocaleLowerCase()
+      return haystack.includes(search)
+    })
+  }, [selectedTenantBills, billFilter, billSearch, propertyById])
   const electricityBillById = useMemo(
     () => new Map(electricityBills.map((bill) => [bill.id, bill])),
     [electricityBills],
@@ -515,6 +532,9 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   }, [selectedTenantBills, allocationAmounts])
 
   const totalAllocatedMinor = selectedAllocations.reduce((total, allocation) => total + allocation.amountMinor, 0)
+  const filteredOutSelectedAllocationCount = selectedAllocations.filter((allocation) =>
+    !visibleTenantBills.some((bill) => bill.billType === allocation.billType && bill.billId === allocation.billId),
+  ).length
   const amountReceivedMinor = form.amountReceived.trim() ? parseTakaToPoisha(form.amountReceived) : null
   const openingAllocationText = allocationAmounts.opening_balance ?? ''
   const openingBalanceAllocationMinor = selectedOpeningBalance?.outstandingMinor
@@ -550,6 +570,8 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   const handleTenantChange = (tenantId: string) => {
     setSelectedTenantId(tenantId)
     setAllocationAmounts({})
+    setBillFilter('all')
+    setBillSearch('')
     setFormError('')
     setPageSuccess('')
   }
@@ -742,7 +764,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
         <div>
           <p className="eyebrow">Finance</p>
           <h1>Payments</h1>
-          <p className="page-description">Record a receipt, review the balance, and print receipts when needed.</p>
+          <p className="page-description">Record tenant payments, allocate money to issued bills, track advance credit, and preserve printable receipts and transaction history.</p>
         </div>
         <button className="button button-secondary" type="button" onClick={() => void loadData()} disabled={isLoading || isSaving || applyingCreditKey !== null}>
           {isLoading ? <LoaderCircle size={16} className="animate-spin" /> : <RefreshCw size={16} />}
@@ -765,19 +787,25 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
       )}
 
       <div className="payments-content-grid">
-        <form className="payments-panel" onSubmit={handleSubmit}>
-          <div className="payments-section-heading"><div><h2>Record a payment</h2><p className="payments-section-subtitle">Enter the money actually received. Allocate some or all of it to bills; any remainder is saved as tenant advance credit.</p></div><Wallet size={21} aria-hidden="true" /></div>
+        <form className="payments-panel payment-entry-panel" onSubmit={handleSubmit}>
+          <div className="payments-section-heading payment-entry-heading">
+            <div>
+              <p className="payment-step-label">NEW RECEIPT</p>
+              <h2>Record a payment</h2>
+              <p className="payments-section-subtitle">Select a tenant, enter the amount received, then allocate it to outstanding bills.</p>
+            </div>
+            <span className="payment-receipt-tag"><ReceiptText size={15} /> Receipt</span>
+          </div>
 
-          <div className="payments-form-grid">
+          <div className="payments-form-grid payment-core-fields">
             <label className="property-form-field payment-field-full"><span>Tenant <span>*</span></span>
               <select value={selectedTenantId} onChange={(event) => handleTenantChange(event.target.value)} required>
                 <option value="">Select tenant</option>
-                {tenantOptions.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.label}</option>)}
+                {tenantOptions.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name} · {tenant.code}</option>)}
               </select>
-              <small className="payment-tenant-selector-help">Unpaid bills remain linked to the tenant who occupied the room during that billing month, even after the room is assigned to someone else.</small>
             </label>
-            <label className="property-form-field"><span>Amount actually received (BDT) <span>*</span></span>
-              <input type="number" min="0.01" step="0.01" inputMode="decimal" value={form.amountReceived} onChange={(event) => updateForm('amountReceived', event.target.value)} placeholder="0.00" required />
+            <label className="property-form-field payment-amount-field"><span>Amount received (BDT) <span>*</span></span>
+              <div className="payment-currency-input"><span>৳</span><input type="number" min="0.01" step="0.01" inputMode="decimal" value={form.amountReceived} onChange={(event) => updateForm('amountReceived', event.target.value)} placeholder="0.00" required /></div>
             </label>
             <label className="property-form-field"><span>Payment date <span>*</span></span>
               <input type="date" value={form.paidOn} max={getToday()} onChange={(event) => updateForm('paidOn', event.target.value)} required />
@@ -790,103 +818,98 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
           </div>
 
           <details className="payment-optional-fields">
-            <summary>
-              <span><strong>More details</strong><small>Reference number and note (optional)</small></span>
-              <ChevronDown size={17} aria-hidden="true" />
-            </summary>
-            <div className="payment-optional-fields-grid">
-              <label className="property-form-field"><span>Reference / transaction ID</span><input value={form.reference} maxLength={120} onChange={(event) => updateForm('reference', event.target.value)} placeholder="Optional transaction reference" /></label>
-              <label className="property-form-field"><span>Notes</span><textarea value={form.notes} maxLength={1000} onChange={(event) => updateForm('notes', event.target.value)} placeholder="Optional payment note" /></label>
+            <summary>Reference and notes <span>Optional</span></summary>
+            <div className="payments-form-grid">
+              <label className="property-form-field payment-field-full"><span>Reference / transaction ID</span><input value={form.reference} maxLength={120} onChange={(event) => updateForm('reference', event.target.value)} placeholder="Bank or mobile banking transaction reference" /></label>
+              <label className="property-form-field payment-field-full"><span>Notes</span><textarea value={form.notes} maxLength={1000} onChange={(event) => updateForm('notes', event.target.value)} placeholder="Add an internal note (optional)" /></label>
             </div>
           </details>
 
-          <p className="payment-quick-guidance">Previous opening due is covered automatically after any bill allocations. Any amount still unused becomes tenant advance credit.</p>
-
-          {selectedTenantId && (
-            <div className="payment-credit-panel">
-              <div><span>Available advance credit</span><strong>{formatTaka(selectedTenantCredit)}</strong></div>
-              <p>Advance credit is money already received and not yet allocated to a bill. Applying it to a bill does not create a second cash receipt.</p>
+          {selectedTenant && (
+            <div className="payment-selected-tenant">
+              <div className="payment-selected-tenant-identity">
+                <span className="payment-selected-tenant-icon"><Users size={17} /></span>
+                <div><strong>{selectedTenant.fullName}</strong><span>{selectedTenant.tenantCode} · {selectedTenant.status === 'active' ? 'Active tenant' : 'Previous tenant'}</span></div>
+              </div>
+              <div className="payment-selected-metric"><span>Outstanding</span><strong>{formatTaka(selectedTenantOutstandingMinor)}</strong></div>
+              <div className="payment-selected-metric"><span>Advance credit</span><strong>{formatTaka(selectedTenantCredit)}</strong></div>
             </div>
           )}
 
-          <details className="payment-allocation-details" key={selectedTenantId}>
-            <summary className="payment-allocation-summary">
-              <span>
-                <strong>Allocate to outstanding balances</strong>
-                <small>{!selectedTenantId ? 'Choose a tenant to view unpaid bills' : selectedTenantOutstandingMinor > 0 ? `${selectedTenantBills.length + (selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 ? 1 : 0)} open item(s) · ${formatTaka(selectedTenantOutstandingMinor)} due` : 'No outstanding balances for this tenant'}</small>
-              </span>
-              <ChevronDown size={18} aria-hidden="true" />
-            </summary>
-            <div className="payment-allocation-content">
-              <p className="payment-allocation-guidance">Add amounts only when you want to pay a specific bill. After those allocations, leftover money is applied to the previous opening balance automatically; anything still unused becomes tenant advance credit.</p>
-
-              {!selectedTenantId ? <div className="payment-empty-state">Select a tenant to view their outstanding opening balance, rent, and electricity bills.</div> : (
-            <div className="payment-bill-list">
-              {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 && (
-                <article className="payment-bill-row payment-opening-balance-row" key={`opening-${selectedOpeningBalance.id}`}>
-                  <div className="payment-bill-topline"><div><p className="payment-bill-title">Previous due · Opening balance</p><div className="payment-bill-meta">Tenant-level opening amount · Effective {formatDate(selectedOpeningBalance.effectiveDate)}</div></div><strong>{formatTaka(selectedOpeningBalance.outstandingMinor)} due</strong></div>
-                  <div className="payment-bill-amounts"><div><span>Original due</span><strong>{formatTaka(selectedOpeningBalance.originalAmountMinor)}</strong></div><div><span>Already paid / applied</span><strong>{formatTaka(selectedOpeningBalance.paidAmountMinor)}</strong></div><div><span>Remaining</span><strong>{formatTaka(selectedOpeningBalance.outstandingMinor)}</strong></div></div>
-                  <div className="payment-allocation-input"><label>Amount to allocate (BDT)
-                    <input type="number" min="0" max={(selectedOpeningBalance.outstandingMinor / 100).toFixed(2)} step="0.01" inputMode="decimal" value={openingAllocationText} onChange={(event) => setAllocationAmounts((current) => ({ ...current, opening_balance: event.target.value }))} placeholder={amountReceivedMinor === null ? 'Auto from received amount' : `Auto: ${formatTaka(openingBalanceAllocationMinor)}`} />
-                  </label><button className="payment-small-button" type="button" onClick={() => setAllocationAmounts((current) => ({ ...current, opening_balance: (selectedOpeningBalance.outstandingMinor / 100).toFixed(2) }))}>Full balance</button></div>
-                  <p className="payment-opening-auto-note">Leave this field empty to automatically apply the unallocated part of the received amount to the previous due. Enter 0 to keep it as advance credit instead.</p>
-                  <div className="payment-bill-actions"><button className="payment-small-button payment-advance-button" type="button" disabled={selectedTenantCredit <= 0 || applyingCreditKey !== null || isSaving || isLoading} onClick={() => void applyOpeningBalanceAdvance()}>{applyingCreditKey === 'opening_balance' ? <LoaderCircle size={14} className="animate-spin" /> : <CreditCard size={14} />} Apply advance ({formatTaka(selectedTenantCredit)})</button></div>
-                </article>
-              )}
-              {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor === 0 && <div className="payment-opening-settled"><CheckCircle2 size={16} /> Previous opening due has been fully settled.</div>}
-              {selectedTenantBills.map((bill) => {
-                const billCredit = creditByTenantId.get(bill.tenantId)?.creditMinor ?? 0
-                const meterReading = bill.billType === 'electricity'
-                  ? electricityBillById.get(bill.billId)
-                  : undefined
-                const currentRoomOccupant = currentAssignmentByRoomId.get(bill.roomId)
-                const roomHasDifferentCurrentOccupant = Boolean(
-                  currentRoomOccupant && currentRoomOccupant.tenantId !== bill.tenantId,
-                )
-                return (
-                  <article className="payment-bill-row" key={bill.key}>
-                    <div className="payment-bill-topline"><div><p className="payment-bill-title">{billTypeLabel(bill.billType)} · {formatMonth(bill.billingMonth)}</p><div className="payment-bill-meta">{bill.roomCode} · Room {bill.roomNumber} · {bill.propertyCode} · {bill.floorName}</div></div><strong>{formatTaka(bill.outstandingMinor)} due</strong></div>
-                    {roomHasDifferentCurrentOccupant && currentRoomOccupant && (
-                      <div className="payment-historical-occupancy-note" role="status">
-                        <strong>Previous tenant bill — {bill.tenantName}</strong>
-                        <span>This {billTypeLabel(bill.billType).toLowerCase()} bill is for {formatMonth(bill.billingMonth)}. Room {bill.roomNumber} is now assigned to {currentRoomOccupant.tenantName}, but this payment will be applied only to {bill.tenantName}'s original bill.</span>
-                      </div>
-                    )}
-                    <div className="payment-bill-amounts"><div><span>Original bill</span><strong>{formatTaka(bill.billAmountMinor)}</strong></div><div><span>Already paid</span><strong>{formatTaka(bill.paidAmountMinor)}</strong></div><div><span>Remaining</span><strong>{formatTaka(bill.outstandingMinor)}</strong></div></div>
-                    {meterReading && (
-                      <div className="payment-bill-meter-reading">
-                        <strong>Meter reading · {formatDate(meterReading.readingDate)}</strong>
-                        <span>Previous: {meterReading.previousReading.toLocaleString('en-BD')} · Current: {meterReading.currentReading.toLocaleString('en-BD')} · Units: {meterReading.unitsConsumed.toLocaleString('en-BD')}</span>
-                        <small>Rate: {formatTaka(meterReading.pricePerUnitMinor)} / unit</small>
-                      </div>
-                    )}
-                    <div className="payment-allocation-input"><label>Amount to allocate (BDT)
-                      <input type="number" min="0" max={(bill.outstandingMinor / 100).toFixed(2)} step="0.01" inputMode="decimal" value={allocationAmounts[bill.key] ?? ''} onChange={(event) => setAllocationAmounts((current) => ({ ...current, [bill.key]: event.target.value }))} placeholder="0.00" />
-                    </label><button className="payment-small-button" type="button" onClick={() => setAllocationAmounts((current) => ({ ...current, [bill.key]: (bill.outstandingMinor / 100).toFixed(2) }))}>Full balance</button></div>
-                    <div className="payment-bill-actions"><button className="payment-small-button payment-advance-button" type="button" disabled={billCredit <= 0 || applyingCreditKey !== null || isSaving || isLoading} onClick={() => void applyAdvance(bill)}>{applyingCreditKey === bill.key ? <LoaderCircle size={14} className="animate-spin" /> : <CreditCard size={14} />} Apply advance ({formatTaka(billCredit)})</button></div>
-                  </article>
-                )
-              })}
-              {selectedTenantBills.length === 0 && (!selectedOpeningBalance || selectedOpeningBalance.outstandingMinor === 0) && <div className="payment-empty-state">No outstanding balances are available for this tenant. Any amount received can be kept as advance credit.</div>}
-            </div>
-          )}
-            </div>
-          </details>
-
-          <div className="payment-outcome-summary" aria-live="polite">
-            <div><span>Applied to balances</span><strong>{formatTaka(totalAllocatedIncludingOpeningMinor)}</strong></div>
-            <div><span>Cash received</span><strong>{amountReceivedMinor !== null && amountReceivedMinor > 0 ? formatTaka(amountReceivedMinor) : '—'}</strong></div>
-            <div><span>Added to advance</span><strong>{formatTaka(advanceFromThisPayment)}</strong></div>
+          <div className="payments-section-heading payment-bills-heading">
+            <div><h2>Outstanding balances</h2><p className="payments-section-subtitle">Choose how much of this receipt should settle each bill.</p></div>
+            {selectedTenantId && <span className="payment-bill-count">{selectedTenantBills.length} open bill{selectedTenantBills.length === 1 ? '' : 's'}</span>}
           </div>
+
+          {!selectedTenantId ? <div className="payment-empty-state payment-empty-select">Select a tenant to see their rent, electricity and previous outstanding balances.</div> : (
+            <>
+              <div className="payment-bill-toolbar">
+                <div className="payment-bill-filters" role="group" aria-label="Filter outstanding bills">
+                  {(['all', 'rent', 'electricity'] as const).map((filter) => (
+                    <button key={filter} type="button" className={billFilter === filter ? 'is-active' : ''} aria-pressed={billFilter === filter} onClick={() => setBillFilter(filter)}>
+                      {filter === 'all' ? 'All bills' : filter === 'rent' ? 'Rent' : 'Electricity'}
+                      <span>{filter === 'all' ? selectedTenantBills.length : selectedTenantBills.filter((bill) => bill.billType === filter).length}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="payment-bill-search-wrap"><span className="sr-only">Search bills by room, month or property</span><input type="search" aria-label="Search bills by room, month or property" value={billSearch} onChange={(event) => setBillSearch(event.target.value)} placeholder="Search room or month" /></label>
+              </div>
+              {filteredOutSelectedAllocationCount > 0 && <div className="payment-filtered-allocation-note" role="status">{filteredOutSelectedAllocationCount} selected allocation{filteredOutSelectedAllocationCount === 1 ? '' : 's'} hidden by this filter/search. They are still included in the receipt total; choose “All bills” to review them.</div>}
+
+              <div className="payment-bill-list">
+                {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 && (
+                  <article className="payment-bill-row payment-opening-balance-row" key={`opening-${selectedOpeningBalance.id}`}>
+                    <div className="payment-bill-topline"><div><p className="payment-bill-title">Previous due · Opening balance</p><div className="payment-bill-meta">Tenant-level due · Effective {formatDate(selectedOpeningBalance.effectiveDate)}</div></div><strong>{formatTaka(selectedOpeningBalance.outstandingMinor)} due</strong></div>
+                    <div className="payment-bill-amounts"><div><span>Original</span><strong>{formatTaka(selectedOpeningBalance.originalAmountMinor)}</strong></div><div><span>Paid / applied</span><strong>{formatTaka(selectedOpeningBalance.paidAmountMinor)}</strong></div><div><span>Remaining</span><strong>{formatTaka(selectedOpeningBalance.outstandingMinor)}</strong></div></div>
+                    <div className="payment-allocation-input"><label>Allocate from this receipt (BDT)
+                      <input type="number" min="0" max={(selectedOpeningBalance.outstandingMinor / 100).toFixed(2)} step="0.01" inputMode="decimal" value={openingAllocationText} onChange={(event) => setAllocationAmounts((current) => ({ ...current, opening_balance: event.target.value }))} placeholder={amountReceivedMinor === null ? 'Auto from received amount' : `Auto: ${formatTaka(openingBalanceAllocationMinor)}`} />
+                    </label><button className="payment-small-button" type="button" onClick={() => setAllocationAmounts((current) => ({ ...current, opening_balance: (selectedOpeningBalance.outstandingMinor / 100).toFixed(2) }))}>Full balance</button></div>
+                    <p className="payment-opening-auto-note">Leave blank to automatically use the remaining receipt amount. Enter 0 to keep it as advance credit.</p>
+                    <div className="payment-bill-actions"><button className="payment-small-button payment-advance-button" type="button" disabled={selectedTenantCredit <= 0 || applyingCreditKey !== null || isSaving || isLoading} onClick={() => void applyOpeningBalanceAdvance()}>{applyingCreditKey === 'opening_balance' ? <LoaderCircle size={14} className="animate-spin" /> : <CreditCard size={14} />} Apply advance ({formatTaka(selectedTenantCredit)})</button></div>
+                  </article>
+                )}
+                {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor === 0 && <div className="payment-opening-settled"><CheckCircle2 size={16} /> Previous opening due has been fully settled.</div>}
+                {visibleTenantBills.map((bill) => {
+                  const billCredit = creditByTenantId.get(bill.tenantId)?.creditMinor ?? 0
+                  const meterReading = bill.billType === 'electricity' ? electricityBillById.get(bill.billId) : undefined
+                  const currentRoomOccupant = currentAssignmentByRoomId.get(bill.roomId)
+                  const roomHasDifferentCurrentOccupant = Boolean(currentRoomOccupant && currentRoomOccupant.tenantId !== bill.tenantId)
+                  return (
+                    <article className="payment-bill-row" key={bill.key}>
+                      <div className="payment-bill-topline">
+                        <div className="payment-bill-heading-copy"><span className={`payment-bill-type is-${bill.billType}`}>{billTypeLabel(bill.billType)}</span><div><p className="payment-bill-title">{formatMonth(bill.billingMonth)}</p><div className="payment-bill-meta">{bill.roomCode} · Room {bill.roomNumber} · {bill.propertyCode} / {bill.floorName}</div></div></div>
+                        <strong>{formatTaka(bill.outstandingMinor)} due</strong>
+                      </div>
+                      {roomHasDifferentCurrentOccupant && currentRoomOccupant && (
+                        <div className="payment-historical-occupancy-note" role="status"><strong>Previous tenant bill — {bill.tenantName}</strong><span>This {billTypeLabel(bill.billType).toLowerCase()} bill is for {formatMonth(bill.billingMonth)}. Room {bill.roomNumber} is now assigned to {currentRoomOccupant.tenantName}; this receipt will remain linked to the original tenant.</span></div>
+                      )}
+                      <div className="payment-bill-amounts"><div><span>Original</span><strong>{formatTaka(bill.billAmountMinor)}</strong></div><div><span>Paid</span><strong>{formatTaka(bill.paidAmountMinor)}</strong></div><div><span>Remaining</span><strong>{formatTaka(bill.outstandingMinor)}</strong></div></div>
+                      {meterReading && <details className="payment-meter-details"><summary>Meter reading details</summary><div><strong>{formatDate(meterReading.readingDate)}</strong><span>Previous {meterReading.previousReading.toLocaleString('en-BD')} · Current {meterReading.currentReading.toLocaleString('en-BD')} · {meterReading.unitsConsumed.toLocaleString('en-BD')} units</span><small>Rate: {formatTaka(meterReading.pricePerUnitMinor)} / unit</small></div></details>}
+                      <div className="payment-allocation-input"><label>Allocate (BDT)
+                        <input type="number" min="0" max={(bill.outstandingMinor / 100).toFixed(2)} step="0.01" inputMode="decimal" value={allocationAmounts[bill.key] ?? ''} onChange={(event) => setAllocationAmounts((current) => ({ ...current, [bill.key]: event.target.value }))} placeholder="0.00" />
+                      </label><button className="payment-small-button" type="button" onClick={() => setAllocationAmounts((current) => ({ ...current, [bill.key]: (bill.outstandingMinor / 100).toFixed(2) }))}>Full balance</button></div>
+                      <div className="payment-bill-actions"><button className="payment-small-button payment-advance-button" type="button" disabled={billCredit <= 0 || applyingCreditKey !== null || isSaving || isLoading} onClick={() => void applyAdvance(bill)}>{applyingCreditKey === bill.key ? <LoaderCircle size={14} className="animate-spin" /> : <CreditCard size={14} />} Apply advance ({formatTaka(billCredit)})</button></div>
+                    </article>
+                  )
+                })}
+                {visibleTenantBills.length === 0 && !(selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0) && (
+                  <div className="payment-empty-state">{selectedTenantBills.length === 0 && (!selectedOpeningBalance || selectedOpeningBalance.outstandingMinor === 0) ? 'No outstanding balances for this tenant. Any amount received can be kept as advance credit.' : 'No bills match this filter. Try another bill type or search term.'}</div>
+                )}
+              </div>
+            </>
+          )}
+
+          <div className="payment-total-row"><div><span>Allocated to outstanding balances</span><div className="payments-section-subtitle">New bill allocations + previous due.</div></div><strong>{formatTaka(totalAllocatedIncludingOpeningMinor)}</strong></div>
+          <div className="payment-total-row payment-receipt-preview"><div><span>Receipt total · actual amount received</span><div className="payments-section-subtitle">Any unallocated amount becomes tenant advance.</div></div><strong>{amountReceivedMinor !== null && amountReceivedMinor > 0 ? formatTaka(amountReceivedMinor) : '—'}</strong></div>
+          <div className="payment-credit-preview"><span>Advance added by this receipt</span><strong>{formatTaka(advanceFromThisPayment)}</strong></div>
           {form.amountReceived.trim() && hasInvalidReceived && <div className="payment-error" role="alert">Enter a valid received amount greater than zero, using no more than two decimal places.</div>}
           {hasInvalidAllocation && <div className="payment-error" role="alert">One or more bill allocation amounts are invalid. Use amounts with no more than two decimal places.</div>}
           {(invalidOpeningAllocation || overOpeningAllocation) && <div className="payment-error" role="alert">The opening balance allocation is invalid or exceeds its current remaining due.</div>}
           {overAllocated && <div className="payment-error" role="alert">One or more allocations exceed the current outstanding bill balance.</div>}
           {receivedBelowAllocated && <div className="payment-error" role="alert">Amount received is less than the total allocated to outstanding balances. Increase the received amount or lower the allocations.</div>}
-
           {formError && <div className="payment-error payment-form-error" role="alert">{formError}</div>}
           <div className="payment-submit-row"><button className="button button-primary" type="submit" disabled={isSaving || isLoading || !selectedTenantId || hasInvalidReceived || hasInvalidAllocation || overAllocated || invalidOpeningAllocation || overOpeningAllocation || receivedBelowAllocated || applyingCreditKey !== null}>{isSaving ? <LoaderCircle size={17} className="animate-spin" /> : <Banknote size={17} />}{isSaving ? 'Recording payment…' : 'Record payment & issue receipt'}</button></div>
-          <p className="payments-section-subtitle payment-submit-note">Payment receipts, bill-balance changes, and advance-credit changes are written atomically. Issued bills are never edited, and applying advance credit does not count as a second payment.</p>
+          <p className="payments-section-subtitle payment-submit-note">The receipt and bill balances are saved together. Issued rent and electricity bills remain unchanged, and each payment keeps an audit trail.</p>
         </form>
 
         <section className="payments-history-panel">
@@ -910,12 +933,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
             </>
           )}
 
-          <details className="payment-advance-history">
-            <summary>
-              <span><strong>Advance applications</strong><small>Advance credit applied to bills</small></span>
-              <span className="payment-advance-history-count">{recentAdvanceApplications.length}</span>
-              <ChevronDown size={17} aria-hidden="true" />
-            </summary>
+          <div className="payments-section-heading payment-subsection-heading"><div><h2>Advance applications</h2><p className="payments-section-subtitle">Advance credit applied to bills, separate from cash receipts.</p></div><CreditCard size={20} aria-hidden="true" /></div>
           {isLoading ? <div className="payment-empty-state">Loading advance history…</div> : recentAdvanceApplications.length === 0 ? <div className="payment-empty-state">No advance credit has been applied yet.</div> : (
             <>
               <div className="payment-history-list" id="advance-application-history-list">{visibleAdvanceApplications.map((application) => (
@@ -934,7 +952,6 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
               )}
             </>
           )}
-          </details>
         </section>
       </div>
 

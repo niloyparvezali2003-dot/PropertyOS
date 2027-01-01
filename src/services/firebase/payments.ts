@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore'
 
 import { getFirebaseServices } from './client'
+import { assertWorkspaceAccess } from './workspace'
 import { readOpeningBalance } from './openingBalances'
 import {
   paymentAllocationSchema,
@@ -768,10 +769,11 @@ export async function createPayment(
   }
 
   const { auth, db } = getFirebaseServices()
+  // The records live under the original owner's UID, but an active invited
+  // member is allowed to create payments in that same shared workspace.
+  await assertWorkspaceAccess(ownerUid)
   const actorUid = auth.currentUser?.uid
-  if (!actorUid || actorUid !== ownerUid) {
-    throw new InvalidPaymentDataError('Your sign-in session does not match this workspace. Sign in again.')
-  }
+  if (!actorUid) throw new InvalidPaymentDataError('Your sign-in session has expired. Sign in again.')
   if (idempotencyKey !== undefined && !/^[a-f0-9]{32}$/.test(idempotencyKey)) {
     throw new InvalidPaymentDataError('The payment attempt identifier is invalid. Start a new payment attempt.')
   }
@@ -1015,10 +1017,11 @@ export async function applyTenantCredit(
 ): Promise<string> {
   const allocation = paymentAllocationSchema.parse(rawAllocation)
   const { auth, db } = getFirebaseServices()
+  // The records live under the original owner's UID, but an active invited
+  // member is allowed to create payments in that same shared workspace.
+  await assertWorkspaceAccess(ownerUid)
   const actorUid = auth.currentUser?.uid
-  if (!actorUid || actorUid !== ownerUid) {
-    throw new InvalidPaymentDataError('Your sign-in session does not match this workspace. Sign in again.')
-  }
+  if (!actorUid) throw new InvalidPaymentDataError('Your sign-in session has expired. Sign in again.')
   if (idempotencyKey !== undefined && !/^[a-f0-9]{32}$/.test(idempotencyKey)) {
     throw new InvalidPaymentDataError('The advance application attempt identifier is invalid.')
   }
@@ -1172,8 +1175,9 @@ export async function applyTenantCreditToOpeningBalance(
   idempotencyKey: string,
 ): Promise<string> {
   const { auth, db } = getFirebaseServices()
+  await assertWorkspaceAccess(ownerUid)
   const actorUid = auth.currentUser?.uid
-  if (!actorUid || actorUid !== ownerUid) throw new InvalidPaymentDataError('Your sign-in session does not match this workspace. Sign in again.')
+  if (!actorUid) throw new InvalidPaymentDataError('Your sign-in session has expired. Sign in again.')
   if (!/^[a-f0-9]{32}$/.test(idempotencyKey) || !isSafeNonNegativeInteger(amountMinor) || amountMinor <= 0) {
     throw new InvalidPaymentDataError('The opening balance advance application is invalid.')
   }
@@ -1260,7 +1264,7 @@ export function getPaymentErrorMessage(error: unknown): string {
 
   if (error instanceof Error) {
     if (/permission-denied|missing or insufficient permissions/i.test(error.message)) {
-      return 'Database access was denied. Check that the latest payment rules are published in Firebase.'
+      return 'PropertyOS could not write to this shared workspace. Confirm that your account is an active member, both devices use the same VITE_PROPERTYOS_OWNER_UID, and the latest firestore.rules are published to the connected Firebase project.'
     }
     if (error.message) return error.message
   }
