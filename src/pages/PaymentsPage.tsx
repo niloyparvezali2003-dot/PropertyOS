@@ -596,8 +596,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
   const handleTenantChange = (tenantId: string) => {
     setSelectedTenantId(tenantId)
     setAllocationAmounts({})
-    setBillFilter('all')
-    setBillMonthFilter(getCurrentMonthKey())
+    setBillFilter('current-month')
     setFormError('')
     setPageSuccess('')
   }
