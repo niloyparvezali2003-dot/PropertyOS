@@ -128,6 +128,18 @@ function formatDate(value: string): string {
   }).format(date)
 }
 
+function formatCreatedAt(value: RentBillRecord['createdAt']): string {
+  if (!value) return 'Unavailable'
+
+  return new Intl.DateTimeFormat('en-BD', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(value.toDate())
+}
+
 function formatBillingMonth(value: string): string {
   const date = new Date(`${value}-01T00:00:00`)
 
@@ -1103,6 +1115,9 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
             <p className="rent-help-text">
               Monthly billing rule: if a tenant occupies the room for even one day in the selected month, the full monthly rent is due. The month may have 28, 29, 30, or 31 days; the number of days does not change the rent. Existing issued bills are kept as-is.
             </p>
+            <p className="rent-help-text">
+              Arrears cycle: bills generated in January are for December, and bills generated in February are for January. The billing month defaults to the previous calendar month; the bill's creation date is saved separately when it is issued.
+            </p>
 
             {!isLoading && pendingRentPreviews.length > 0 && (
               <section className="rent-monthly-charge-preview" role="status" aria-live="polite">
@@ -1517,6 +1532,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
 
                   <div className="rent-bill-details">
                     <span><small>Billing month</small><strong>{formatBillingMonth(bill.billingMonth)}</strong></span>
+                    <span><small>Created on</small><strong>{formatCreatedAt(bill.createdAt)}</strong></span>
                     <span><small>Room</small><strong>{bill.roomCode} · {bill.roomNumber}</strong></span>
                     <span><small>Property</small><strong>{bill.propertyCode}</strong></span>
                     <span><small>Occupancy</small><strong>{formatDate(bill.occupancyStartDate)} – {formatDate(bill.occupancyEndDate)}</strong></span>

@@ -1,0 +1,15 @@
+PROPERTYOS UPDATE NOTES — 01 JANUARY 2027
+
+Included updates:
+- Payments page: current bill-creation month selected by default; All bills / Rent / Electricity type filters; All months option; Search removed.
+- Tenant dropdown: tenant name followed by room label (for example, John Smith — Room 101).
+- Payment service: active full-access workspace members can record payments under the shared workspace owner namespace; actor UID remains recorded.
+- Firestore rules: shared workspace membership checks hardened; restore-mode controls remain owner-only.
+- Electricity page: previous calendar month is the default billing month; actual reading date and creation timestamp remain separate; issued list shows creation timestamp.
+- Rent bills page: previous-month arrears billing flow and creation-date display retained.
+
+Important:
+- Both invited accounts must use the same Firebase project and VITE_PROPERTYOS_OWNER_UID.
+- Publish the included firestore.rules to the connected Firebase project before testing shared-user writes.
+- Previously issued bills and receipts remain protected as historical records; use supported adjustment/new-record flows for corrections.
+- This bundle contains source changes only. No Firebase deployment was performed.
