@@ -218,3 +218,41 @@ Use Node.js 24.x as declared by the project, run `npm ci`, then run `npm run bui
 ## 6. Final scope statement
 
 This update is a presentation-layer redesign with small navigation/accessibility enhancements. It is not a rewrite of the ERP, and it does not claim that live backend workflows passed tests that could not be run in this environment. The original application modules, backend services, validation schemas, and report/export logic remain in place.
+
+## 7. Payments page focused usability update — 1 January 2027
+
+Following the supplied Payments-page screenshot and feedback that the screen felt too large and difficult to use, the payment workflow was simplified without changing payment behavior.
+
+### Presentation changes
+
+- Shortened the page introduction to focus on recording a receipt and reviewing the balance.
+- Kept the four everyday required fields prominent: tenant, amount received, payment date, and payment method.
+- Moved optional reference/transaction ID and notes into a collapsed “More details” section.
+- Moved the full bill-by-bill allocation controls into a collapsed “Allocate to outstanding balances” section. Its summary shows the selected tenant's open-item count and outstanding amount.
+- Kept the full allocation interface available, including opening balance allocation, rent/electricity bill allocations, full-balance shortcuts, historical occupancy warnings, and “Apply advance” actions.
+- Added concise guidance inside the expanded allocation section to explain how bill allocation, previous opening due, and remaining advance credit are handled.
+- Replaced three verbose payment-total blocks with a compact three-column summary for bill allocations, cash received, and advance credit added.
+- Made advance-application history collapsible while leaving recent receipts and receipt printing available.
+- Reduced card padding, field spacing, and receipt-history density; retained responsive single-column behavior on smaller screens and reduced-motion handling.
+
+### Change safety
+
+Only these two files were changed for this focused update:
+
+- `src/pages/PaymentsPage.tsx`
+- `src/pages/payments.css`
+
+The JSX changes are limited to explanatory text and semantic presentation wrappers (`details`/`summary`); the existing field state, validation, submit handler, allocation calculations, Firebase calls, advance-credit handlers, and receipt printing handler were not changed.
+
+Compared with the previously delivered redesigned project, all 33 backend-sensitive files remain byte-for-byte identical. This includes Firebase service modules, validation schemas, Firestore rules, and PDF utility files.
+
+### Checks completed for this update
+
+- `PaymentsPage.tsx`: TypeScript transpilation/syntax check passed.
+- `payments.css`: PostCSS parse check passed.
+- Prior project archive comparison: only the two intended Payments presentation files differ from the previous delivery.
+- Backend-sensitive comparison against the original uploaded archive: 33 files checked, zero mismatches.
+
+### Checks not completed
+
+A production build, lint run, browser interaction test, screenshot comparison, and authenticated Firebase test were not performed. The available runtime is Node 22.16.0 while the project declares Node 24.x, and the project dependencies are not installed in this environment. The collapsed sections and compact layout should therefore be verified in the user's local browser before deployment.
