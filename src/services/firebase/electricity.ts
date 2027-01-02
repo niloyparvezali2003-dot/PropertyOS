@@ -155,6 +155,43 @@ function isSafeNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
+// A short, human-readable, cryptographically random reference token. The
+// 32-character alphabet avoids easily confused characters and maps evenly
+// from each random byte (2^8 is divisible by 32).
+const ELECTRICITY_REFERENCE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+function createElectricityReferenceToken(): string {
+  for (;;) {
+    const bytes = new Uint8Array(20)
+    crypto.getRandomValues(bytes)
+    const token = Array.from(bytes, (byte) =>
+      ELECTRICITY_REFERENCE_ALPHABET[byte & 31],
+    ).join('')
+
+    // Guarantee the reference contains both letters and numbers, as requested.
+    if (/[A-Z]/.test(token) && /[0-9]/.test(token)) return token
+  }
+}
+
+function isElectricityReadingReference(
+  id: string,
+  meterAssignmentId: string,
+  billingMonth: string,
+  readingDate: string,
+): boolean {
+  // Preserve support for all existing month-based and date-based document IDs.
+  const isLegacyReference = id === `${meterAssignmentId}__${billingMonth}` ||
+    id === `${meterAssignmentId}__${readingDate}`
+
+  // New IDs use a 20-character uppercase alphanumeric token followed by the
+  // actual reading date. Bill month remains separate data, not part of the ID.
+  const match = /^([A-Z0-9]{20})__(\d{4}-\d{2}-\d{2})$/.exec(id)
+  const token = match?.[1] ?? ''
+  return isLegacyReference || (
+    match?.[2] === readingDate && /[A-Z]/.test(token) && /[0-9]/.test(token)
+  )
+}
+
 function rateRef(ownerUid: string, rateId: string) {
   const { db } = getFirebaseServices()
   return doc(db, 'users', ownerUid, 'electricityRates', rateId)
@@ -250,7 +287,7 @@ function validateReading(id: string, raw: unknown): ElectricityReadingRecord {
       (typeof raw.tenantAssignmentId === 'string' && typeof raw.tenantId === 'string' &&
        typeof raw.tenantCode === 'string' && typeof raw.tenantName === 'string' &&
        typeof raw.tenantRoomNumber === 'string' && typeof raw.tenantFloorName === 'string')) &&
-    (id === `${raw.meterAssignmentId}__${readingMonth}` || id === `${raw.meterAssignmentId}__${raw.readingDate}`) &&
+    isElectricityReadingReference(id, raw.meterAssignmentId as string, readingMonth as string, raw.readingDate) &&
     (raw.rateId === `rate__${raw.rateEffectiveFrom}` ||
       raw.rateId === `rate__${raw.roomId}__${raw.rateEffectiveFrom}`)
   if (!valid) throw new InvalidElectricityDataError(`Electricity reading ${id} has invalid saved fields.`)
@@ -541,9 +578,10 @@ export async function createElectricityBillFromReading(
   const applicableRate = roomRate ?? legacyFallbackRate
   if (!applicableRate) throw new MissingElectricityRateError(input.readingDate)
 
-  // Date-based IDs allow multiple immutable readings/bills within one billing month.
-  // The legacy month-based IDs remain readable and are never overwritten.
-  const readingId = `${assignment.id}__${input.readingDate}`
+  // New electricity reading/bill references use a fresh 20-character mixed
+  // uppercase-letter/number token plus the actual reading date. Historical
+  // references retain their original IDs and remain fully readable.
+  const readingId = `${createElectricityReferenceToken()}__${input.readingDate}`
   const billId = readingId
   const { db } = getFirebaseServices()
   const targetReadingRef = readingRef(ownerUid, readingId)
@@ -640,7 +678,10 @@ export async function createElectricityBillFromReading(
           typeof state.lastReadingId !== 'string') {
         throw new InvalidElectricityDataError('The saved meter reading state is invalid. No changes were made.')
       }
-      if (input.readingDate <= state.lastReadingDate) {
+      if (input.readingDate === state.lastReadingDate) {
+        throw new ElectricityReadingAlreadyExistsError()
+      }
+      if (input.readingDate < state.lastReadingDate) {
         throw new ElectricityReadingOrderError()
       }
       previousReading = state.lastReadingValue

@@ -2180,6 +2180,23 @@ service cloud.firestore {
       );
     }
 
+    function validElectricityReadingReference(readingId, meterAssignmentId, billingMonth, readingDate) {
+      // Keep legacy IDs valid so historical readings and bills continue to load.
+      return readingId == meterAssignmentId + '__' + billingMonth
+        || readingId == meterAssignmentId + '__' + readingDate
+        // New references contain exactly 20 uppercase letters/numbers, with
+        // at least one of each, followed by the actual reading date.
+        || (
+          readingId is string
+          && readingId.size() == 32
+          && readingId[0:20].matches('^[A-Z0-9]{20}$')
+          && readingId[0:20].matches('.*[A-Z].*')
+          && readingId[0:20].matches('.*[0-9].*')
+          && readingId[20:22] == '__'
+          && readingId[22:32] == readingDate
+        );
+    }
+
     function validElectricityReading(userId, readingId, data) {
       let assignmentPath =
         /databases/$(database)/documents/users/$(userId)/meterAssignments/$(data.meterAssignmentId);
@@ -2289,9 +2306,11 @@ service cloud.firestore {
         && data.updatedAt is timestamp
         && data.createdBy is string && data.createdBy.size() > 0
         && data.updatedBy == request.auth.uid
-        && (
-          readingId == data.meterAssignmentId + '__' + data.billingMonth
-          || readingId == data.meterAssignmentId + '__' + data.readingDate
+        && validElectricityReadingReference(
+          readingId,
+          data.meterAssignmentId,
+          data.billingMonth,
+          data.readingDate
         )
         && exists(assignmentPath)
         && get(assignmentPath).data.meterId == data.meterId
@@ -2435,9 +2454,11 @@ service cloud.firestore {
         && data.meterId is string
         && data.meterCode is string
         && validElectricityMonth(data.billingMonth)
-        && (
-          billId == data.meterAssignmentId + '__' + data.billingMonth
-          || billId == data.meterAssignmentId + '__' + data.readingDate
+        && validElectricityReadingReference(
+          billId,
+          data.meterAssignmentId,
+          data.billingMonth,
+          data.readingDate
         )
         && data.currency == 'BDT'
         && data.status == 'issued'
