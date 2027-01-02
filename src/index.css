@@ -2588,65 +2588,83 @@ textarea:focus-visible {
   }
 }
 
-
-/* Mobile viewport containment: all date/month controls and their form surfaces. */
-@media (max-width: 640px) {
-  html,
-  body,
-  #root,
-  .app-shell,
-  .app-main,
-  .page-content {
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-
-  html,
-  body,
-  #root {
-    overflow-x: clip;
-  }
-
-  /* Cover every native date/month input, including dialogs rendered outside page-content. */
-  :where(input[type="date"], input[type="month"]) {
+/* Mobile date/month controls: Safari's native picker has an intrinsic width.
+   Constrain every date and month field and each known field wrapper separately. */
+@media (max-width: 767px) {
+  input[type="date"],
+  input[type="month"] {
     display: block;
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    box-sizing: border-box;
-    font-size: 16px;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    inline-size: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+    box-sizing: border-box !important;
   }
 
-  /* Grid/flex form children must be allowed to shrink to the available card width. */
-  :where(form, fieldset, label, .form-field, .form-group, .property-form-field,
-    .electricity-field, .opening-field, .collection-month-field,
-    .rent-bills-toolbar, .rent-bills-panel, .electricity-dialog,
-    .property-modal, .opening-panel, .payments-panel) {
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-
-  :where(form, .form-field, .form-group, .property-form-field,
-    .electricity-field, .opening-field, .collection-month-field,
-    .rent-bills-toolbar, .electricity-dialog) :where(input, select, textarea) {
-    inline-size: 100%;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    box-sizing: border-box;
-  }
-
-  /* Keep the background/card surfaces inside the viewport as well as the controls. */
-  .page-content > *,
-  .page-content :where(.panel, .stat-card, .settings-card, .users-access-card,
-    .electricity-panel, .opening-panel, .payments-panel, .payments-history-panel,
-    .rent-bills-panel, .property-modal, .electricity-dialog) {
-    min-inline-size: 0;
-    max-inline-size: 100%;
+  /* Labels and grid cells must be allowed to shrink to the card width. */
+  .page-content label:has(> input[type="date"]),
+  .page-content label:has(> input[type="month"]),
+  .page-content .settings-field:has(> input[type="date"]),
+  .page-content .opening-field:has(> input[type="date"]),
+  .page-content .electricity-field:has(> input[type="date"]),
+  .page-content .electricity-field:has(> input[type="month"]),
+  .page-content .history-filter-field:has(> input[type="date"]),
+  .page-content .collection-month-field:has(> input[type="month"]),
+  .page-content .rent-month-field:has(> input[type="month"]),
+  .page-content .property-form-field:has(> input[type="date"]),
+  .page-content .tenant-assignment-field:has(> input[type="date"]) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     box-sizing: border-box;
   }
 
-  :where(.property-modal, .electricity-dialog) {
-    inline-size: min(100%, calc(100vw - 24px));
+  /* Explicit per-module constraints for every date/month control group. */
+  .settings-field,
+  .ledger-field,
+  .ledger-input-with-icon,
+  .collection-month-field,
+  .electricity-field,
+  .electricity-coverage-month,
+  .payment-core-fields .property-form-field,
+  .history-filter-field,
+  .rent-month-field,
+  .opening-field,
+  .opening-form-row,
+  .tenant-assignment-field,
+  .tenant-assignment-input-with-icon {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ledger-input-with-icon,
+  .tenant-assignment-input-with-icon {
+    width: 100%;
+  }
+
+  .ledger-input-with-icon input[type="date"],
+  .tenant-assignment-input-with-icon input[type="date"] {
+    flex: 1 1 0;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .payment-core-fields input[type="date"],
+  .electricity-field input[type="date"],
+  .electricity-field input[type="month"],
+  .electricity-coverage-month input[type="month"],
+  .collection-month-field input[type="month"],
+  .rent-month-field input[type="month"],
+  .history-filter-field input[type="date"],
+  .settings-field input[type="date"],
+  .opening-field input[type="date"],
+  .tenant-assignment-field input[type="date"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 }
