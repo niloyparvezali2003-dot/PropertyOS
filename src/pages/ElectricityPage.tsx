@@ -158,8 +158,9 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
   // Reading progress follows the month the meter is physically read. The bill
   // created from that reading belongs to the previous billing month.
   const [readingCoverageMonth, setReadingCoverageMonth] = useState(currentMonthIso)
-  // Default the issued-bills view to the previous month, matching the arrears billing cycle.
-  const [monthFilter, setMonthFilter] = useState(previousMonthIso)
+  // Issued bills are shown under the month the meter was actually read. Their
+  // billingMonth remains the previous usage month for rent/payment matching.
+  const [monthFilter, setMonthFilter] = useState(currentMonthIso)
   const [isDownloadingReport, setIsDownloadingReport] = useState(false)
 
   const loadData = useCallback(async () => {
@@ -297,19 +298,20 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
     return `${tenantName} - Room ${roomNumber} - ${propertyName}`
   }, [roomById, tenantAssignments, propertyById])
   const months = useMemo(() => {
-    // Include both bill and reading months, plus the current month even when it
-    // has no bills yet. This makes the page open on a clean current-month view.
-    const currentMonth = todayIso().slice(0, 7)
+    // The issued-bills view follows the actual meter-reading month, not the
+    // previous usage month stored in billingMonth. Keep the current month in
+    // the selector even before any readings have been entered.
+    const currentMonth = currentMonthIso()
     return [...new Set([
       currentMonth,
-      ...bills.map((bill) => bill.billingMonth),
-      ...readings.map((reading) => reading.billingMonth),
+      ...bills.map((bill) => bill.readingDate.slice(0, 7)),
+      ...readings.map((reading) => reading.readingDate.slice(0, 7)),
     ])].sort().reverse()
   }, [bills, readings])
   const monthBills = useMemo(() => {
     const matchingBills = monthFilter === 'all'
       ? bills
-      : bills.filter((bill) => bill.billingMonth === monthFilter)
+      : bills.filter((bill) => bill.readingDate.slice(0, 7) === monthFilter)
 
     // Show the bill most recently issued at the top. Use the immutable
     // createdAt timestamp rather than readingDate so a newly issued bill
@@ -333,7 +335,7 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
     })
   }, [bills, monthFilter])
   const monthReadings = useMemo(
-    () => monthFilter === 'all' ? readings : readings.filter((reading) => reading.billingMonth === monthFilter),
+    () => monthFilter === 'all' ? readings : readings.filter((reading) => reading.readingDate.slice(0, 7) === monthFilter),
     [readings, monthFilter],
   )
   const monthTotalBilledMinor = useMemo(
@@ -358,13 +360,13 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
   async function handleDownloadElectricityReport() {
     if (isDownloadingReport) return
     if (monthFilter === 'all') {
-      setPageError('Choose one billing month before downloading the electricity bill report.')
+      setPageError('Choose one reading month before downloading the electricity bill report.')
       return
     }
 
-    const reportBills = bills.filter((bill) => bill.billingMonth === monthFilter)
+    const reportBills = bills.filter((bill) => bill.readingDate.slice(0, 7) === monthFilter)
     if (reportBills.length === 0) {
-      setPageError(`No issued electricity bills exist for ${formatMonth(monthFilter)}.`)
+      setPageError(`No electricity bills were issued from readings in ${formatMonth(monthFilter)}.`)
       return
     }
 
@@ -376,7 +378,9 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
       await downloadMonthlyBillReportPdf({
         kind: 'electricity',
         houseName: settings.houseName,
-        billingMonth: monthFilter,
+        // The PDF labels the official billing period. Readings taken during
+        // January normally issue bills for December.
+        billingMonth: reportBills[0].billingMonth,
         rows: reportBills.map((bill) => {
           const tenantAssignment = resolveElectricityBillTenantAssignment(bill, tenantAssignments)
           const billingMonthCandidates = getElectricityBillingMonthTenantCandidates(
@@ -404,7 +408,7 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
           }
         }),
       })
-      setPageSuccess(`Monthly electricity bill PDF downloaded for ${formatMonth(monthFilter)}. Only issued electricity amounts are included; previous dues and payments are excluded.`)
+      setPageSuccess(`Monthly electricity bill PDF downloaded for readings taken in ${formatMonth(monthFilter)} (billing period ${formatMonth(reportBills[0].billingMonth)}). Only issued electricity amounts are included; previous dues and payments are excluded.`)
     } catch (error: unknown) {
       setPageError(error instanceof Error ? error.message : 'Could not generate the monthly electricity bill PDF.')
     } finally {
@@ -512,7 +516,7 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
         summary: `Issued an electricity bill for ${selectedAssignment?.roomCode ?? 'the selected room'}${room?.roomNumber ? ` / Room ${room.roomNumber}` : ''}, billing month ${parsed.data.billingMonth}, reading date ${parsed.data.readingDate}.`,
       })
       setPageSuccess(`Reading saved and electricity bill issued for ${formatMonth(parsed.data.billingMonth)}. Reading date: ${formatDate(parsed.data.readingDate)}. Reference: ${billId}`)
-      if (monthFilter !== 'all') setMonthFilter(parsed.data.billingMonth)
+      if (monthFilter !== 'all') setMonthFilter(parsed.data.readingDate.slice(0, 7))
       setReadingForm(emptyReadingForm())
       setIsReadingFormOpen(false)
       await loadData()
@@ -583,9 +587,9 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
       {pageSuccess && <div className="electricity-alert electricity-alert--success" role="status"><CheckCircle2 size={17} /><span>{pageSuccess}</span><button type="button" aria-label="Dismiss message" onClick={() => setPageSuccess('')}><X size={16} /></button></div>}
 
       <div className="electricity-stat-grid">
-        <article className="electricity-stat-card"><span className="electricity-stat-icon electricity-stat-icon--blue"><FileText size={20} /></span><div><small>Issued bills</small><strong>{monthBills.length}</strong><span>{monthFilter === 'all' ? 'All historical months' : formatMonth(monthFilter)}</span></div></article>
-        <article className="electricity-stat-card"><span className="electricity-stat-icon electricity-stat-icon--green"><Activity size={20} /></span><div><small>Recorded readings</small><strong>{monthReadings.length}</strong><span>{monthFilter === 'all' ? 'All historical months' : formatMonth(monthFilter)}</span></div></article>
-        <article className="electricity-stat-card"><span className="electricity-stat-icon electricity-stat-icon--purple"><CircleDollarSign size={20} /></span><div><small>Total billed</small><strong>{formatTaka(monthTotalBilledMinor)}</strong><span>{monthFilter === 'all' ? 'All historical issued totals' : `${formatMonth(monthFilter)} total`}</span></div></article>
+        <article className="electricity-stat-card"><span className="electricity-stat-icon electricity-stat-icon--blue"><FileText size={20} /></span><div><small>Issued bills</small><strong>{monthBills.length}</strong><span>{monthFilter === 'all' ? 'All reading months' : `Read in ${formatMonth(monthFilter)}`}</span></div></article>
+        <article className="electricity-stat-card"><span className="electricity-stat-icon electricity-stat-icon--green"><Activity size={20} /></span><div><small>Recorded readings</small><strong>{monthReadings.length}</strong><span>{monthFilter === 'all' ? 'All reading months' : formatMonth(monthFilter)}</span></div></article>
+        <article className="electricity-stat-card"><span className="electricity-stat-icon electricity-stat-icon--purple"><CircleDollarSign size={20} /></span><div><small>Total billed</small><strong>{formatTaka(monthTotalBilledMinor)}</strong><span>{monthFilter === 'all' ? 'All historical issued totals' : `Read in ${formatMonth(monthFilter)}`}</span></div></article>
       </div>
 
       {isLoading ? (
@@ -731,8 +735,8 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
 
       <section className="electricity-panel electricity-bills-panel">
         <div className="electricity-panel-heading"><div><h2>Issued electricity bills</h2><p>Saved readings, rates, and amounts remain historical snapshots.</p></div><span className="electricity-record-count">{filteredBills.length} shown</span></div>
-        <div className="electricity-bills-toolbar"><SearchInput value={billSearch} onChange={setBillSearch} placeholder="Search tenant, room, property, or month…" /><label className="electricity-filter-field"><span>Month · summary & bills</span><select value={monthFilter} onChange={(event) => setMonthFilter(event.target.value)}><option value="all">All months · Full history</option>{months.map((month) => <option key={month} value={month}>{formatMonth(month)}</option>)}</select></label><button className="button button-secondary electricity-refresh-button" type="button" onClick={() => void loadData()} disabled={isLoading}><RefreshCw size={16} /> Refresh</button><button className="button button-secondary electricity-report-button" type="button" onClick={() => void handleDownloadElectricityReport()} disabled={isLoading || isDownloadingReport || monthFilter === 'all' || !bills.some((bill) => bill.billingMonth === monthFilter)} title={monthFilter === 'all' ? 'Choose one month to download a monthly report' : 'Download only this month’s issued electricity bills'}>{isDownloadingReport ? <LoaderCircle className="electricity-spin" size={16} /> : <Download size={16} />} {isDownloadingReport ? 'Preparing PDF…' : 'Download PDF'}</button></div>
-        {filteredBills.length === 0 ? <div className="electricity-empty-state"><FileText size={28} /><strong>{billSearch.trim() ? 'No matching electricity bills' : monthFilter === 'all' ? 'No electricity bills found' : `No electricity bills for ${formatMonth(monthFilter)}`}</strong><p>{billSearch.trim() ? 'Try a different search term.' : monthFilter !== 'all' && bills.length > 0 ? 'Older bills are saved and have not been removed. Choose another billing month to view them.' : 'Add an electricity rate, select a current meter assignment, and save its meter reading to issue a bill.'}</p></div> : <div className="electricity-bill-list">{filteredBills.map((bill) => <article className="electricity-bill-card" key={bill.id}><div className="electricity-bill-top"><div className="electricity-bill-title"><strong>{billDisplayLabel(bill)}</strong><small>{formatMonth(bill.billingMonth)} · Read {formatDate(bill.readingDate)} · Created {formatCreatedAt(bill.createdAt)}</small></div><div className="electricity-bill-amount"><strong>{formatTaka(bill.amountMinor)}</strong><span>Issued</span></div></div><div className="electricity-bill-details"><span><small>Previous</small><b>{formatReading(bill.previousReading)}</b></span><span><small>Current</small><b>{formatReading(bill.currentReading)}</b></span><span><small>Units</small><b>{formatReading(bill.unitsConsumed)}</b></span><span><small>Rate</small><b>{formatTaka(bill.pricePerUnitMinor)} / unit</b></span></div>{bill.notes && <p className="electricity-bill-notes">{bill.notes}</p>}</article>)}</div>}
+        <div className="electricity-bills-toolbar"><SearchInput value={billSearch} onChange={setBillSearch} placeholder="Search tenant, room, property, or month…" /><label className="electricity-filter-field"><span>Reading month</span><select value={monthFilter} onChange={(event) => setMonthFilter(event.target.value)}><option value="all">All months · Full history</option>{months.map((month) => <option key={month} value={month}>{formatMonth(month)}</option>)}</select></label><button className="button button-secondary electricity-refresh-button" type="button" onClick={() => void loadData()} disabled={isLoading}><RefreshCw size={16} /> Refresh</button><button className="button button-secondary electricity-report-button" type="button" onClick={() => void handleDownloadElectricityReport()} disabled={isLoading || isDownloadingReport || monthFilter === 'all' || !bills.some((bill) => bill.readingDate.slice(0, 7) === monthFilter)} title={monthFilter === 'all' ? 'Choose one reading month to download a monthly report' : 'Download bills from readings taken in this month'}>{isDownloadingReport ? <LoaderCircle className="electricity-spin" size={16} /> : <Download size={16} />} {isDownloadingReport ? 'Preparing PDF…' : 'Download PDF'}</button></div>
+        {filteredBills.length === 0 ? <div className="electricity-empty-state"><FileText size={28} /><strong>{billSearch.trim() ? 'No matching electricity bills' : monthFilter === 'all' ? 'No electricity bills found' : `No electricity bills from readings in ${formatMonth(monthFilter)}`}</strong><p>{billSearch.trim() ? 'Try a different search term.' : monthFilter !== 'all' && bills.length > 0 ? 'Older bills are saved and have not been removed. Choose another reading month to view them.' : 'Add an electricity rate, select a current meter assignment, and save its meter reading to issue a bill.'}</p></div> : <div className="electricity-bill-list">{filteredBills.map((bill) => <article className="electricity-bill-card" key={bill.id}><div className="electricity-bill-top"><div className="electricity-bill-title"><strong>{billDisplayLabel(bill)}</strong><small>Reading month: {formatMonth(bill.readingDate.slice(0, 7))} · Bill month: {formatMonth(bill.billingMonth)} · Read {formatDate(bill.readingDate)} · Created {formatCreatedAt(bill.createdAt)}</small></div><div className="electricity-bill-amount"><strong>{formatTaka(bill.amountMinor)}</strong><span>Issued</span></div></div><div className="electricity-bill-details"><span><small>Previous</small><b>{formatReading(bill.previousReading)}</b></span><span><small>Current</small><b>{formatReading(bill.currentReading)}</b></span><span><small>Units</small><b>{formatReading(bill.unitsConsumed)}</b></span><span><small>Rate</small><b>{formatTaka(bill.pricePerUnitMinor)} / unit</b></span></div>{bill.notes && <p className="electricity-bill-notes">{bill.notes}</p>}</article>)}</div>}
       </section>
 
       {isRateFormOpen && <div className="electricity-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSavingRate) setIsRateFormOpen(false) }}><section className="electricity-dialog" role="dialog" aria-modal="true" aria-labelledby="electricity-rate-title"><div className="electricity-dialog-heading"><div><h2 id="electricity-rate-title">Set electricity rate</h2><p>Add an immutable per-unit rate record.</p></div><button className="electricity-icon-button" type="button" aria-label="Close rate form" onClick={() => setIsRateFormOpen(false)} disabled={isSavingRate}><X size={19} /></button></div><form onSubmit={handleRateSubmit}><div className="electricity-field"><label htmlFor="electricity-rate-room">Room <span>*</span></label><select id="electricity-rate-room" value={rateForm.roomId} onChange={(event) => setRateForm((current) => ({ ...current, roomId: event.target.value }))} required><option value="">Select room</option>{selectableRooms.map((room) => { const tenantName = currentTenantByRoomId.get(room.id)?.tenantName?.trim() || 'No current tenant'; const propertyName = propertyById.get(room.propertyId)?.name || room.propertyCode; return <option key={room.id} value={room.id}>{tenantName} - Room {room.roomNumber} - {propertyName}</option> })}</select><small>This rate applies only to the selected room and remains active until a newer rate is set for that room.</small></div><div className="electricity-field"><label htmlFor="electricity-rate-date">Effective from <span>*</span></label><input id="electricity-rate-date" type="date" value={rateForm.effectiveFrom} onChange={(event) => setRateForm((current) => ({ ...current, effectiveFrom: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-rate-value">Rate per unit (৳) <span>*</span></label><input id="electricity-rate-value" type="number" min="0.01" max="100000" step="0.01" placeholder="e.g. 12.50" value={rateForm.pricePerUnit} onChange={(event) => setRateForm((current) => ({ ...current, pricePerUnit: event.target.value }))} required /><small>Values are stored in integer poisha for accurate calculations.</small></div><div className="electricity-field"><label htmlFor="electricity-rate-notes">Notes <small>(optional)</small></label><textarea id="electricity-rate-notes" rows={3} maxLength={1000} placeholder="Tariff details or source" value={rateForm.notes} onChange={(event) => setRateForm((current) => ({ ...current, notes: event.target.value }))} /></div>{rateFormError && <p className="electricity-form-error" role="alert">{rateFormError}</p>}<div className="electricity-dialog-actions"><button className="button button-secondary" type="button" onClick={() => setIsRateFormOpen(false)} disabled={isSavingRate}>Cancel</button><button className="button button-primary" type="submit" disabled={isSavingRate}>{isSavingRate ? <LoaderCircle className="electricity-spin" size={17} /> : <Plus size={17} />}{isSavingRate ? 'Saving…' : 'Save rate'}</button></div></form></section></div>}

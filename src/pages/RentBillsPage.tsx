@@ -359,6 +359,18 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
     [tenants],
   )
 
+  // Inactive rooms are outside Rent & Bills: they are hidden from the page,
+  // excluded from bill previews/totals, and cannot receive new rent bills.
+  const nonInactiveRoomIds = useMemo(
+    () => new Set(rooms.filter((room) => room.status !== 'inactive').map((room) => room.id)),
+    [rooms],
+  )
+
+  const visibleBills = useMemo(
+    () => bills.filter((bill) => roomById.get(bill.roomId)?.status !== 'inactive'),
+    [bills, roomById],
+  )
+
   const rateIdsUsedByIssuedBills = useMemo(
     () => new Set(
       bills.flatMap((bill) => bill.rateBreakdown.map((snapshot) => snapshot.rateId)),
@@ -370,12 +382,12 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
     () => billingMonth
       ? previewRentBillsForMonth(
         billingMonth,
-        tenantAssignments,
+        tenantAssignments.filter((assignment) => nonInactiveRoomIds.has(assignment.roomId)),
         rates,
-        bills,
+        visibleBills,
       )
       : { billingMonth: '', items: [] },
-    [billingMonth, tenantAssignments, rates, bills],
+    [billingMonth, tenantAssignments, nonInactiveRoomIds, rates, visibleBills],
   )
 
   const pendingRentPreviews = useMemo(
@@ -386,7 +398,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
   )
 
   const legacyIssuedRentBills = useMemo(
-    () => bills
+    () => visibleBills
       .filter((bill) => bill.billingMonth === billingMonth)
       .map((bill) => {
         const latestRateSnapshot = [...bill.rateBreakdown].sort(
@@ -400,7 +412,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
       .filter(({ bill, fullMonthlyReferenceMinor }) =>
         bill.totalMinor !== fullMonthlyReferenceMinor,
       ),
-    [bills, billingMonth],
+    [visibleBills, billingMonth],
   )
 
   const ratePreview = useMemo(() => {
@@ -448,6 +460,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
     })
 
     return [...latestRateByRoom.values()]
+      .filter((rate) => roomById.get(rate.roomId)?.status !== 'inactive')
       .map((rate) => {
         const room = roomById.get(rate.roomId)
         const property = propertyById.get(rate.propertyId)
@@ -503,7 +516,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
   )
 
   const selectableRooms = useMemo(
-    () => rooms.filter((room) => activePropertyIds.has(room.propertyId)),
+    () => rooms.filter((room) => activePropertyIds.has(room.propertyId) && room.status !== 'inactive'),
     [rooms, activePropertyIds],
   )
 
@@ -595,16 +608,16 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
 
   const billMonths = useMemo(
     () =>
-      [...new Set([getPreviousBillingMonth(), getCurrentBillingMonth(), ...bills.map((bill) => bill.billingMonth)])]
+      [...new Set([getPreviousBillingMonth(), getCurrentBillingMonth(), ...visibleBills.map((bill) => bill.billingMonth)])]
         .sort()
         .reverse(),
-    [bills],
+    [visibleBills],
   )
 
   const filteredBills = useMemo(() => {
     const searchTerm = billSearch.trim().toLowerCase()
 
-    return bills.filter((bill) => {
+    return visibleBills.filter((bill) => {
       if (billMonthFilter !== 'all' && bill.billingMonth !== billMonthFilter) {
         return false
       }
@@ -624,16 +637,16 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
         .toLowerCase()
         .includes(searchTerm)
     })
-  }, [bills, billMonthFilter, billSearch])
+  }, [visibleBills, billMonthFilter, billSearch])
 
   const selectedMonthBills = useMemo(
-    () => bills.filter((bill) => bill.billingMonth === billingMonth),
-    [bills, billingMonth],
+    () => visibleBills.filter((bill) => bill.billingMonth === billingMonth),
+    [visibleBills, billingMonth],
   )
 
   const billedTotalMinor = useMemo(
-    () => bills.reduce((sum, bill) => sum + bill.totalMinor, 0),
-    [bills],
+    () => visibleBills.reduce((sum, bill) => sum + bill.totalMinor, 0),
+    [visibleBills],
   )
 
   async function handleDownloadRentRatePdf() {
@@ -1042,7 +1055,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
               <ReceiptText size={19} aria-hidden="true" />
             </span>
             <p>Total issued bills</p>
-            <strong>{isLoading ? '—' : bills.length}</strong>
+            <strong>{isLoading ? '—' : visibleBills.length}</strong>
             <small>All saved billing months</small>
           </article>
           <article className="rent-stat-card">
@@ -1072,7 +1085,7 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
           >
             <CircleDollarSign size={17} aria-hidden="true" />
             <span>Rent Rate History</span>
-            <small>{rates.length}</small>
+            <small>{rentRateOverview.length}</small>
           </button>
           <button
             type="button"
@@ -1319,11 +1332,11 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
                 <LoaderCircle className="rent-spin" size={22} aria-hidden="true" />
                 <p>Loading rent rates…</p>
               </div>
-            ) : rates.length === 0 ? (
+            ) : rentRateOverview.length === 0 ? (
               <div className="rent-empty-inline">
                 <FileText size={23} aria-hidden="true" />
-                <strong>No rent rates recorded</strong>
-                <p>Add a room rate before generating rent bills.</p>
+                <strong>No rent rates for available rooms</strong>
+                <p>Add a room rate for an available room before generating rent bills. Inactive rooms are excluded.</p>
                 <button
                   type="button"
                   className="button button-secondary"
@@ -1508,10 +1521,10 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
           ) : filteredBills.length === 0 ? (
             <div className="rent-empty-inline rent-empty-bills">
               <ReceiptText size={25} aria-hidden="true" />
-              <strong>{bills.length === 0 ? 'No rent bills yet' : 'No matching bills'}</strong>
+              <strong>{visibleBills.length === 0 ? 'No rent bills for available rooms yet' : 'No matching bills'}</strong>
               <p>
-                {bills.length === 0
-                  ? 'Choose a billing month above and generate bills after adding rent rates for the occupied rooms.'
+                {visibleBills.length === 0
+                  ? 'Choose a billing month above and generate bills after adding rent rates for the occupied rooms. Inactive rooms are excluded.'
                   : 'Try another search term or billing month.'}
               </p>
             </div>

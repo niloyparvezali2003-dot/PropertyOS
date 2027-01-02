@@ -1036,6 +1036,12 @@ export async function createRoomRentRate(
 
     const room = roomSnapshot.data()
 
+    if (room.status === 'inactive') {
+      throw new InvalidRentBillingDataError(
+        'Inactive rooms cannot have rent rates.',
+      )
+    }
+
     if (
       typeof room.roomCode !== 'string' ||
       parseIdentifierNumber('room', room.roomCode) === null ||
@@ -1191,6 +1197,12 @@ async function createRentBillForAssignmentMonth(
     }
 
     const room = roomSnapshot.data()
+
+    // Re-check the live room status inside the same transaction that issues
+    // the bill so a room deactivated after preview cannot receive a new charge.
+    if (room.status === 'inactive') {
+      return 'skipped'
+    }
 
     if (
       room.roomCode !== assignment.roomCode ||
