@@ -95,17 +95,6 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat('en-BD', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
 }
 
-function formatCreatedAt(value: ElectricityBillRecord['createdAt']): string {
-  if (!value) return 'Unavailable'
-  return new Intl.DateTimeFormat('en-BD', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(value.toDate())
-}
-
 function formatMonth(value: string): string {
   const date = new Date(`${value}-01T00:00:00`)
   if (Number.isNaN(date.getTime())) return value
