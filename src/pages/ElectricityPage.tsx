@@ -763,11 +763,11 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
 
                   return (
                     <tr key={bill.id}>
-                      <td className="electricity-tenant-cell">{tenantName}</td>
-                      <td>{roomName}</td>
-                      <td className="electricity-number-cell">{formatReading(bill.previousReading)}</td>
-                      <td className="electricity-number-cell">{formatReading(bill.currentReading)}</td>
-                      <td className="electricity-number-cell">{formatReading(bill.unitsConsumed)}</td>
+                      <td className="electricity-tenant-cell" data-label="Tenant Name">{tenantName}</td>
+                      <td data-label="Room Name">{roomName}</td>
+                      <td className="electricity-number-cell" data-label="Previous">{formatReading(bill.previousReading)}</td>
+                      <td className="electricity-number-cell" data-label="Current">{formatReading(bill.currentReading)}</td>
+                      <td className="electricity-number-cell" data-label="Unit">{formatReading(bill.unitsConsumed)}</td>
                     </tr>
                   )
                 })}
