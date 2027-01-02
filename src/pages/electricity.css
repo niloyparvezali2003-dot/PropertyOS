@@ -181,6 +181,61 @@
   gap: 10px;
 }
 
+.electricity-bills-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.electricity-bills-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.electricity-bills-table th,
+.electricity-bills-table td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.electricity-bills-table th {
+  background: var(--surface-muted, var(--surface));
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.electricity-bills-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.electricity-bills-table tbody tr:hover td {
+  background: var(--surface-hover, var(--surface));
+}
+
+.electricity-bills-table .electricity-tenant-cell {
+  color: var(--text-heading);
+  font-weight: 600;
+  min-width: 180px;
+}
+
+.electricity-bills-table .electricity-number-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .electricity-rate-card {
   display: flex;
   align-items: flex-start;

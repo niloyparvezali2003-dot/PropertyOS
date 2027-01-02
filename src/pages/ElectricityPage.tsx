@@ -736,7 +736,56 @@ export function ElectricityPage({ ownerUid }: ElectricityPageProps) {
       <section className="electricity-panel electricity-bills-panel">
         <div className="electricity-panel-heading"><div><h2>Issued electricity bills</h2><p>Saved readings, rates, and amounts remain historical snapshots.</p></div><span className="electricity-record-count">{filteredBills.length} shown</span></div>
         <div className="electricity-bills-toolbar"><SearchInput value={billSearch} onChange={setBillSearch} placeholder="Search tenant, room, property, or month…" /><label className="electricity-filter-field"><span>Reading month</span><select value={monthFilter} onChange={(event) => setMonthFilter(event.target.value)}><option value="all">All months · Full history</option>{months.map((month) => <option key={month} value={month}>{formatMonth(month)}</option>)}</select></label><button className="button button-secondary electricity-refresh-button" type="button" onClick={() => void loadData()} disabled={isLoading}><RefreshCw size={16} /> Refresh</button><button className="button button-secondary electricity-report-button" type="button" onClick={() => void handleDownloadElectricityReport()} disabled={isLoading || isDownloadingReport || monthFilter === 'all' || !bills.some((bill) => bill.readingDate.slice(0, 7) === monthFilter)} title={monthFilter === 'all' ? 'Choose one reading month to download a monthly report' : 'Download bills from readings taken in this month'}>{isDownloadingReport ? <LoaderCircle className="electricity-spin" size={16} /> : <Download size={16} />} {isDownloadingReport ? 'Preparing PDF…' : 'Download PDF'}</button></div>
-        {filteredBills.length === 0 ? <div className="electricity-empty-state"><FileText size={28} /><strong>{billSearch.trim() ? 'No matching electricity bills' : monthFilter === 'all' ? 'No electricity bills found' : `No electricity bills from readings in ${formatMonth(monthFilter)}`}</strong><p>{billSearch.trim() ? 'Try a different search term.' : monthFilter !== 'all' && bills.length > 0 ? 'Older bills are saved and have not been removed. Choose another reading month to view them.' : 'Add an electricity rate, select a current meter assignment, and save its meter reading to issue a bill.'}</p></div> : <div className="electricity-bill-list">{filteredBills.map((bill) => <article className="electricity-bill-card" key={bill.id}><div className="electricity-bill-top"><div className="electricity-bill-title"><strong>{billDisplayLabel(bill)}</strong><small>Reading month: {formatMonth(bill.readingDate.slice(0, 7))} · Bill month: {formatMonth(bill.billingMonth)} · Read {formatDate(bill.readingDate)} · Created {formatCreatedAt(bill.createdAt)}</small></div><div className="electricity-bill-amount"><strong>{formatTaka(bill.amountMinor)}</strong><span>Issued</span></div></div><div className="electricity-bill-details"><span><small>Previous</small><b>{formatReading(bill.previousReading)}</b></span><span><small>Current</small><b>{formatReading(bill.currentReading)}</b></span><span><small>Units</small><b>{formatReading(bill.unitsConsumed)}</b></span><span><small>Rate</small><b>{formatTaka(bill.pricePerUnitMinor)} / unit</b></span></div>{bill.notes && <p className="electricity-bill-notes">{bill.notes}</p>}</article>)}</div>}
+        {filteredBills.length === 0 ? (
+          <div className="electricity-empty-state">
+            <FileText size={28} />
+            <strong>{billSearch.trim() ? 'No matching electricity bills' : monthFilter === 'all' ? 'No electricity bills found' : `No electricity bills from readings in ${formatMonth(monthFilter)}`}</strong>
+            <p>{billSearch.trim() ? 'Try a different search term.' : monthFilter !== 'all' && bills.length > 0 ? 'Older bills are saved and have not been removed. Choose another reading month to view them.' : 'Add an electricity rate, select a current meter assignment, and save its meter reading to issue a bill.'}</p>
+          </div>
+        ) : (
+          <div className="electricity-bills-table-wrap">
+            <table className="electricity-bills-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tenant Name</th>
+                  <th scope="col">Room Name</th>
+                  <th scope="col" className="electricity-number-cell">Previous</th>
+                  <th scope="col" className="electricity-number-cell">Current</th>
+                  <th scope="col" className="electricity-number-cell">Unit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBills.map((bill) => {
+                  const tenantAssignment = resolveElectricityBillTenantAssignment(bill, tenantAssignments)
+                  const billingMonthCandidates = getElectricityBillingMonthTenantCandidates(
+                    bill.roomId,
+                    bill.billingMonth,
+                    tenantAssignments,
+                  )
+                  const room = roomById.get(bill.roomId)
+                  const tenantName = tenantAssignment?.tenantName?.trim()
+                    || (billingMonthCandidates.length > 1
+                      ? 'Multiple tenants in billing month'
+                      : bill.tenantName?.trim() || 'No tenant recorded')
+                  const roomName = tenantAssignment?.roomNumber
+                    || bill.tenantRoomNumber?.trim()
+                    || room?.roomNumber
+                    || bill.roomCode
+
+                  return (
+                    <tr key={bill.id}>
+                      <td className="electricity-tenant-cell">{tenantName}</td>
+                      <td>{roomName}</td>
+                      <td className="electricity-number-cell">{formatReading(bill.previousReading)}</td>
+                      <td className="electricity-number-cell">{formatReading(bill.currentReading)}</td>
+                      <td className="electricity-number-cell">{formatReading(bill.unitsConsumed)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {isRateFormOpen && <div className="electricity-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSavingRate) setIsRateFormOpen(false) }}><section className="electricity-dialog" role="dialog" aria-modal="true" aria-labelledby="electricity-rate-title"><div className="electricity-dialog-heading"><div><h2 id="electricity-rate-title">Set electricity rate</h2><p>Add an immutable per-unit rate record.</p></div><button className="electricity-icon-button" type="button" aria-label="Close rate form" onClick={() => setIsRateFormOpen(false)} disabled={isSavingRate}><X size={19} /></button></div><form onSubmit={handleRateSubmit}><div className="electricity-field"><label htmlFor="electricity-rate-room">Room <span>*</span></label><select id="electricity-rate-room" value={rateForm.roomId} onChange={(event) => setRateForm((current) => ({ ...current, roomId: event.target.value }))} required><option value="">Select room</option>{selectableRooms.map((room) => { const tenantName = currentTenantByRoomId.get(room.id)?.tenantName?.trim() || 'No current tenant'; const propertyName = propertyById.get(room.propertyId)?.name || room.propertyCode; return <option key={room.id} value={room.id}>{tenantName} - Room {room.roomNumber} - {propertyName}</option> })}</select><small>This rate applies only to the selected room and remains active until a newer rate is set for that room.</small></div><div className="electricity-field"><label htmlFor="electricity-rate-date">Effective from <span>*</span></label><input id="electricity-rate-date" type="date" value={rateForm.effectiveFrom} onChange={(event) => setRateForm((current) => ({ ...current, effectiveFrom: event.target.value }))} required /></div><div className="electricity-field"><label htmlFor="electricity-rate-value">Rate per unit (৳) <span>*</span></label><input id="electricity-rate-value" type="number" min="0.01" max="100000" step="0.01" placeholder="e.g. 12.50" value={rateForm.pricePerUnit} onChange={(event) => setRateForm((current) => ({ ...current, pricePerUnit: event.target.value }))} required /><small>Values are stored in integer poisha for accurate calculations.</small></div><div className="electricity-field"><label htmlFor="electricity-rate-notes">Notes <small>(optional)</small></label><textarea id="electricity-rate-notes" rows={3} maxLength={1000} placeholder="Tariff details or source" value={rateForm.notes} onChange={(event) => setRateForm((current) => ({ ...current, notes: event.target.value }))} /></div>{rateFormError && <p className="electricity-form-error" role="alert">{rateFormError}</p>}<div className="electricity-dialog-actions"><button className="button button-secondary" type="button" onClick={() => setIsRateFormOpen(false)} disabled={isSavingRate}>Cancel</button><button className="button button-primary" type="submit" disabled={isSavingRate}>{isSavingRate ? <LoaderCircle className="electricity-spin" size={17} /> : <Plus size={17} />}{isSavingRate ? 'Saving…' : 'Save rate'}</button></div></form></section></div>}
