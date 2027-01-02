@@ -2667,4 +2667,20 @@ textarea:focus-visible {
     max-width: 100% !important;
     box-sizing: border-box !important;
   }
+
+  /* On iPhone/WebKit, match every native date/month field to the visible
+     width of the standard Amount received control. The screenshot shows the
+     native date control retaining about 26 CSS px of extra inline width. */
+  @supports (-webkit-touch-callout: none) {
+    #root input[type="date"],
+    #root input[type="month"] {
+      width: calc(100% - 26px) !important;
+      inline-size: calc(100% - 26px) !important;
+      max-width: calc(100% - 26px) !important;
+      max-inline-size: calc(100% - 26px) !important;
+      min-width: 0 !important;
+      min-inline-size: 0 !important;
+      box-sizing: border-box !important;
+    }
+  }
 }
