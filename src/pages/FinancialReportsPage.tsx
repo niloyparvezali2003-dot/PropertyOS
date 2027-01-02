@@ -35,6 +35,8 @@ type ReportsPageProps = {
 type MonthlyReport = {
   month: string
   rentBilledMinor: number
+  tableRentBilledMinor: number
+  tableRentBillingMonth: string
   electricityBilledMinor: number
   paymentsReceivedMinor: number
   advancesAppliedMinor: number
@@ -60,6 +62,26 @@ function formatMoney(minor: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(minor / 100)}`
+}
+
+function getPreviousMonth(month: string): string {
+  const [yearText, monthText] = month.split('-')
+  const date = new Date(Number(yearText), Number(monthText) - 2, 1)
+  const year = date.getFullYear()
+  const previousMonthNumber = String(date.getMonth() + 1).padStart(2, '0')
+
+  return `${year}-${previousMonthNumber}`
+}
+
+function formatShortMonth(month: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return month
+
+  const [year, monthNumber] = month.split('-')
+  const shortMonth = new Intl.DateTimeFormat('en-US', { month: 'short' })
+    .format(new Date(Number(year), Number(monthNumber) - 1, 1))
+    .toUpperCase()
+
+  return `${shortMonth}-${year.slice(-2)}`
 }
 
 function formatMonth(month: string): string {
@@ -110,6 +132,8 @@ function buildMonthlyReport(
       report = {
         month,
         rentBilledMinor: 0,
+        tableRentBilledMinor: 0,
+        tableRentBillingMonth: getPreviousMonth(month),
         electricityBilledMinor: 0,
         paymentsReceivedMinor: 0,
         advancesAppliedMinor: 0,
@@ -195,9 +219,27 @@ function buildMonthlyReport(
     if (month) ensureMonth(month).advancesAppliedMinor += application.amountMinor
   }
 
-  return Array.from(months.values()).sort(
-    (a, b) => b.month.localeCompare(a.month),
-  )
+  const reports = Array.from(months.values())
+
+  // The report row represents the month in which the previous month's
+  // rental bill is handled. Keep the original billing month visible in
+  // the table so the reporting month and rent billing period are clear.
+  for (const report of reports) {
+    const rentBillingMonth = getPreviousMonth(report.month)
+    report.tableRentBillingMonth = rentBillingMonth
+    report.tableRentBilledMinor = sumSafe(
+      data.rentBills
+        .filter((bill) =>
+          bill.status === 'issued' &&
+          bill.billingMonth === rentBillingMonth &&
+          Number.isSafeInteger(bill.totalMinor) &&
+          bill.totalMinor >= 0,
+        )
+        .map((bill) => bill.totalMinor),
+    )
+  }
+
+  return reports.sort((a, b) => b.month.localeCompare(a.month))
 }
 
 function summarizeMonth(
@@ -293,6 +335,7 @@ function exportMonthlyCsv(reports: MonthlyReport[]) {
   const headers = [
     'Billing / Receipt Month',
     'Rent Billed (BDT)',
+    'Rent Billing Period',
     'Electricity Billed (BDT)',
     'Payments Received (BDT)',
     'Advances Applied (BDT)',
@@ -301,7 +344,8 @@ function exportMonthlyCsv(reports: MonthlyReport[]) {
 
   const rows = reports.map((report) => [
     report.month,
-    (report.rentBilledMinor / 100).toFixed(2),
+    (report.tableRentBilledMinor / 100).toFixed(2),
+    report.tableRentBillingMonth,
     (report.electricityBilledMinor / 100).toFixed(2),
     (report.paymentsReceivedMinor / 100).toFixed(2),
     (report.advancesAppliedMinor / 100).toFixed(2),
@@ -654,7 +698,12 @@ export function FinancialReportsPage({
                     </td>
 
                     <td className="report-number">
-                      {formatMoney(report.rentBilledMinor)}
+                      <span className="report-rent-amount">
+                        {formatMoney(report.tableRentBilledMinor)}
+                      </span>
+                      <small className="report-rent-period">
+                        ({formatShortMonth(report.tableRentBillingMonth)})
+                      </small>
                     </td>
 
                     <td className="report-number">
