@@ -2587,3 +2587,66 @@ textarea:focus-visible {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Mobile viewport containment: all date/month controls and their form surfaces. */
+@media (max-width: 640px) {
+  html,
+  body,
+  #root,
+  .app-shell,
+  .app-main,
+  .page-content {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  html,
+  body,
+  #root {
+    overflow-x: clip;
+  }
+
+  /* Cover every native date/month input, including dialogs rendered outside page-content. */
+  :where(input[type="date"], input[type="month"]) {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+
+  /* Grid/flex form children must be allowed to shrink to the available card width. */
+  :where(form, fieldset, label, .form-field, .form-group, .property-form-field,
+    .electricity-field, .opening-field, .collection-month-field,
+    .rent-bills-toolbar, .rent-bills-panel, .electricity-dialog,
+    .property-modal, .opening-panel, .payments-panel) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  :where(form, .form-field, .form-group, .property-form-field,
+    .electricity-field, .opening-field, .collection-month-field,
+    .rent-bills-toolbar, .electricity-dialog) :where(input, select, textarea) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Keep the background/card surfaces inside the viewport as well as the controls. */
+  .page-content > *,
+  .page-content :where(.panel, .stat-card, .settings-card, .users-access-card,
+    .electricity-panel, .opening-panel, .payments-panel, .payments-history-panel,
+    .rent-bills-panel, .property-modal, .electricity-dialog) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+  }
+
+  :where(.property-modal, .electricity-dialog) {
+    inline-size: min(100%, calc(100vw - 24px));
+  }
+}
