@@ -644,9 +644,9 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
     [visibleBills, billingMonth],
   )
 
-  const billedTotalMinor = useMemo(
-    () => visibleBills.reduce((sum, bill) => sum + bill.totalMinor, 0),
-    [visibleBills],
+  const selectedMonthBilledTotalMinor = useMemo(
+    () => selectedMonthBills.reduce((sum, bill) => sum + bill.totalMinor, 0),
+    [selectedMonthBills],
   )
 
   async function handleDownloadRentRatePdf() {
@@ -1054,25 +1054,25 @@ export function RentBillsPage({ ownerUid }: RentBillsPageProps) {
             <span className="rent-stat-icon rent-stat-icon--blue">
               <ReceiptText size={19} aria-hidden="true" />
             </span>
-            <p>Total issued bills</p>
-            <strong>{isLoading ? '—' : visibleBills.length}</strong>
-            <small>All saved billing months</small>
+            <p>Issued bills</p>
+            <strong>{isLoading ? '—' : selectedMonthBills.length}</strong>
+            <small>{formatBillingMonth(billingMonth)}</small>
           </article>
           <article className="rent-stat-card">
             <span className="rent-stat-icon rent-stat-icon--green">
               <CalendarDays size={19} aria-hidden="true" />
             </span>
-            <p>Selected month</p>
-            <strong>{isLoading ? '—' : selectedMonthBills.length}</strong>
-            <small>{formatBillingMonth(billingMonth)}</small>
+            <p>Billing month</p>
+            <strong>{isLoading ? '—' : formatBillingMonth(billingMonth)}</strong>
+            <small>Selected monthly period</small>
           </article>
           <article className="rent-stat-card">
             <span className="rent-stat-icon rent-stat-icon--purple">
               <CircleDollarSign size={19} aria-hidden="true" />
             </span>
             <p>Total billed</p>
-            <strong>{isLoading ? '—' : formatTaka(billedTotalMinor)}</strong>
-            <small>Historical issued totals</small>
+            <strong>{isLoading ? '—' : formatTaka(selectedMonthBilledTotalMinor)}</strong>
+            <small>Issued in {formatBillingMonth(billingMonth)}</small>
           </article>
         </section>
 
