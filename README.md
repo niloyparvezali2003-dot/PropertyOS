@@ -331,6 +331,7 @@ PropertyOS/
 │   └── main.tsx                   # React entry point
 ├── utils/                         # Root-level utility files
 ├── firestore.rules                # Cloud Firestore security rules
+├── firebase.json                  # Firebase CLI rules deployment config
 ├── RESET-PROPERTYOS.ps1           # Windows reset/maintenance helper
 ├── index.html
 ├── package.json
@@ -500,9 +501,10 @@ npm.cmd run preview
 
 1. Create/enable the Cloud Firestore database for the Firebase project.
 2. Open the Firestore Rules editor.
-3. Publish the rules from the repository's `firestore.rules` file.
+3. Publish the rules from the repository's `firestore.rules` file. The ZIP includes `firebase.json`, so the Firebase CLI can deploy that exact rules file with `firebase deploy --only firestore:rules` after selecting the correct project with `firebase use <project-id>`.
 4. Do not replace the rules with open test rules in production.
 5. Confirm that the signed-in owner can access the workspace before inviting other members.
+6. Publish the updated rules whenever an application update changes Firestore permissions or validation. A frontend ZIP/deployment does not update live Firestore rules by itself.
 
 ### 3. Shared workspace access
 

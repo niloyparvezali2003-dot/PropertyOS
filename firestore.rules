@@ -2259,7 +2259,10 @@ service cloud.firestore {
         && data.propertyCode != 'P00'
         && validElectricityMonth(data.billingMonth)
         && validElectricityDate(data.readingDate)
-        && data.readingDate[0:7] == data.billingMonth
+        // The reading month is when the meter is physically read; the
+        // billing month is the previous usage period (for example, a January
+        // reading issues a December bill). These months must not be forced
+        // to match.
         && validElectricityNumber(data.previousReading)
         && validElectricityNumber(data.currentReading)
         && data.currentReading > data.previousReading

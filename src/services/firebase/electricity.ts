@@ -706,6 +706,14 @@ export async function createElectricityBillFromReading(
 }
 
 export function getElectricityErrorMessage(error: unknown): string {
+  const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : ''
+
+  if (code === 'permission-denied' || code === 'firestore/permission-denied') {
+    return 'Firestore blocked this meter reading. Publish the updated firestore.rules file included with this PropertyOS update to your Firebase project, then reload the app and try again.'
+  }
+
   if (error instanceof Error && error.message.trim()) return error.message
   return 'The electricity operation failed. Check your connection and Firestore permissions, then try again.'
 }
