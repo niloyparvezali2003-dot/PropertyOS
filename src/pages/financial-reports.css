@@ -257,6 +257,11 @@
   font-weight: 600;
 }
 
+.financial-report-table .report-outstanding {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
 .report-month-link {
   padding: 0;
   border: 0;
@@ -500,10 +505,14 @@
   }
 
   .financial-report-table tbody td:nth-child(5)::before {
-    content: "Advances applied";
+    content: "Remaining due";
   }
 
   .financial-report-table tbody td:nth-child(6)::before {
+    content: "Advances applied";
+  }
+
+  .financial-report-table tbody td:nth-child(7)::before {
     content: "Receipts";
   }
 

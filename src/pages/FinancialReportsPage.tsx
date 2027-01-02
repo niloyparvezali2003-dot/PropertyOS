@@ -39,6 +39,7 @@ type MonthlyReport = {
   tableRentBillingMonth: string
   electricityBilledMinor: number
   paymentsReceivedMinor: number
+  remainingDueMinor: number
   advancesAppliedMinor: number
   receiptCount: number
 }
@@ -136,6 +137,7 @@ function buildMonthlyReport(
         tableRentBillingMonth: getPreviousMonth(month),
         electricityBilledMinor: 0,
         paymentsReceivedMinor: 0,
+        remainingDueMinor: 0,
         advancesAppliedMinor: 0,
         receiptCount: 0,
       }
@@ -224,19 +226,60 @@ function buildMonthlyReport(
   // The report row represents the month in which the previous month's
   // rental bill is handled. Keep the original billing month visible in
   // the table so the reporting month and rent billing period are clear.
+  // Remaining due uses each bill's live balance, so later receipts and
+  // applied tenant credits reduce the correct bill regardless of the date
+  // the receipt or credit application was recorded.
+  const balancesByKey = new Map(
+    data.billBalances.map((balance) => [
+      `${balance.billType}__${balance.billId}`,
+      balance,
+    ] as const),
+  )
+
+  function getBillRemainingMinor(
+    billType: 'rent' | 'electricity',
+    billId: string,
+    originalAmountMinor: number,
+  ): number {
+    const balance = balancesByKey.get(`${billType}__${billId}`)
+    const outstanding = balance?.outstandingMinor
+
+    if (Number.isSafeInteger(outstanding) && (outstanding as number) >= 0) {
+      return outstanding as number
+    }
+
+    return originalAmountMinor
+  }
+
   for (const report of reports) {
     const rentBillingMonth = getPreviousMonth(report.month)
     report.tableRentBillingMonth = rentBillingMonth
-    report.tableRentBilledMinor = sumSafe(
-      data.rentBills
-        .filter((bill) =>
-          bill.status === 'issued' &&
-          bill.billingMonth === rentBillingMonth &&
-          Number.isSafeInteger(bill.totalMinor) &&
-          bill.totalMinor >= 0,
-        )
-        .map((bill) => bill.totalMinor),
+
+    const rentBills = data.rentBills.filter((bill) =>
+      bill.status === 'issued' &&
+      bill.billingMonth === rentBillingMonth &&
+      Number.isSafeInteger(bill.totalMinor) &&
+      bill.totalMinor >= 0,
     )
+    report.tableRentBilledMinor = sumSafe(
+      rentBills.map((bill) => bill.totalMinor),
+    )
+
+    const electricityBills = data.electricityBills.filter((bill) =>
+      bill.status === 'issued' &&
+      bill.billingMonth === report.month &&
+      Number.isSafeInteger(bill.amountMinor) &&
+      bill.amountMinor >= 0,
+    )
+
+    report.remainingDueMinor = sumSafe([
+      ...rentBills.map((bill) =>
+        getBillRemainingMinor('rent', bill.id, bill.totalMinor),
+      ),
+      ...electricityBills.map((bill) =>
+        getBillRemainingMinor('electricity', bill.id, bill.amountMinor),
+      ),
+    ])
   }
 
   return reports.sort((a, b) => b.month.localeCompare(a.month))
@@ -338,6 +381,7 @@ function exportMonthlyCsv(reports: MonthlyReport[]) {
     'Rent Billing Period',
     'Electricity Billed (BDT)',
     'Payments Received (BDT)',
+    'Remaining Due (BDT)',
     'Advances Applied (BDT)',
     'Receipt Count',
   ]
@@ -348,6 +392,7 @@ function exportMonthlyCsv(reports: MonthlyReport[]) {
     report.tableRentBillingMonth,
     (report.electricityBilledMinor / 100).toFixed(2),
     (report.paymentsReceivedMinor / 100).toFixed(2),
+    (report.remainingDueMinor / 100).toFixed(2),
     (report.advancesAppliedMinor / 100).toFixed(2),
     report.receiptCount,
   ])
@@ -672,6 +717,7 @@ export function FinancialReportsPage({
                   <th className="report-number">Rent billed</th>
                   <th className="report-number">Electricity billed</th>
                   <th className="report-number">Payments received</th>
+                  <th className="report-number">Remaining due</th>
                   <th className="report-number">Advances applied</th>
                   <th className="report-number">Receipts</th>
                 </tr>
@@ -714,6 +760,10 @@ export function FinancialReportsPage({
                       {formatMoney(report.paymentsReceivedMinor)}
                     </td>
 
+                    <td className="report-number report-outstanding">
+                      {formatMoney(report.remainingDueMinor)}
+                    </td>
+
                     <td className="report-number">
                       {formatMoney(report.advancesAppliedMinor)}
                     </td>
@@ -731,9 +781,11 @@ export function FinancialReportsPage({
         {filteredMonthReport && (
           <div className="financial-report-table-note">
             Selected month: {formatMonth(selectedMonth)}.
-            Payments are grouped by the saved payment date; bill totals
-            are grouped by billing month. Applying an advance is not
-            counted as new cash received.
+            Payments are grouped by the saved payment date. Remaining due
+            is the current unpaid balance of the rent billing period shown
+            in parentheses plus electricity bills for the reporting month.
+            Posted payments and applied advances reduce the bill they were
+            allocated to; applying an advance is not counted as new cash.
           </div>
         )}
       </section>
