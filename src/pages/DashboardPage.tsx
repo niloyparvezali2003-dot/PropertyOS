@@ -565,16 +565,6 @@ export function DashboardPage({
         </div>
       )}
 
-      <div className="demo-notice" role="status">
-        <span className="demo-notice-dot" />
-        <p>
-          <strong>{data ? 'Live records:' : 'Connecting:'}</strong>{' '}
-          {data
-            ? 'Dashboard figures come from your saved PropertyOS records. No demo values are used.'
-            : 'Loading your saved Firebase records.'}
-        </p>
-      </div>
-
       <div className="dashboard-toolbar">
         <SearchInput
           value={searchValue}

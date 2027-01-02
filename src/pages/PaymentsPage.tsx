@@ -887,7 +887,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
               {filteredOutSelectedAllocationCount > 0 && <div className="payment-filtered-allocation-note" role="status">{filteredOutSelectedAllocationCount} selected allocation{filteredOutSelectedAllocationCount === 1 ? '' : 's'} hidden by the selected bill filter. They are still included in the receipt total; change the filter to review them.</div>}
 
               <div className="payment-bill-list">
-                {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 && (
+                {billFilter !== 'current-month' && selectedOpeningBalance && selectedOpeningBalance.outstandingMinor > 0 && (
                   <article className="payment-bill-row payment-opening-balance-row" key={`opening-${selectedOpeningBalance.id}`}>
                     <div className="payment-bill-topline"><div><p className="payment-bill-title">Previous due · Opening balance</p><div className="payment-bill-meta">Tenant-level due · Effective {formatDate(selectedOpeningBalance.effectiveDate)}</div></div><strong>{formatTaka(selectedOpeningBalance.outstandingMinor)} due</strong></div>
                     <div className="payment-bill-amounts"><div><span>Original</span><strong>{formatTaka(selectedOpeningBalance.originalAmountMinor)}</strong></div><div><span>Paid / applied</span><strong>{formatTaka(selectedOpeningBalance.paidAmountMinor)}</strong></div><div><span>Remaining</span><strong>{formatTaka(selectedOpeningBalance.outstandingMinor)}</strong></div></div>
@@ -898,7 +898,7 @@ export function PaymentsPage({ ownerUid }: PaymentsPageProps) {
                     <div className="payment-bill-actions"><button className="payment-small-button payment-advance-button" type="button" disabled={selectedTenantCredit <= 0 || applyingCreditKey !== null || isSaving || isLoading} onClick={() => void applyOpeningBalanceAdvance()}>{applyingCreditKey === 'opening_balance' ? <LoaderCircle size={14} className="animate-spin" /> : <CreditCard size={14} />} Apply advance ({formatTaka(selectedTenantCredit)})</button></div>
                   </article>
                 )}
-                {selectedOpeningBalance && selectedOpeningBalance.outstandingMinor === 0 && <div className="payment-opening-settled"><CheckCircle2 size={16} /> Previous opening due has been fully settled.</div>}
+                {billFilter !== 'current-month' && selectedOpeningBalance && selectedOpeningBalance.outstandingMinor === 0 && <div className="payment-opening-settled"><CheckCircle2 size={16} /> Previous opening due has been fully settled.</div>}
                 {visibleTenantBills.map((bill) => {
                   const billCredit = creditByTenantId.get(bill.tenantId)?.creditMinor ?? 0
                   const meterReading = bill.billType === 'electricity' ? electricityBillById.get(bill.billId) : undefined
